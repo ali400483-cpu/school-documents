@@ -60,5 +60,25 @@ try{
  await page.waitForFunction(()=>window.testTables.sd_external_folders.some(f=>f.archived));
  assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'archive does not remove linked records');
  assert.deepEqual(errors,[]);
+ // Regression: large collection, visible status outside the scroll container, pause and resume.
+ const many=path.join(tmp,'many');await fs.mkdir(many);
+ for(let i=0;i<122;i++)await fs.writeFile(path.join(many,i+'.txt'),'synthetic evidence '+i);
+ await input.setInputFiles(many);await add.click();
+ await page.waitForFunction(()=>window.testTables.sd_external_files.filter(f=>f.folder_id===window.testTables.sd_external_folders.find(f=>f.name==='many')?.id).length>=5);
+ const progress=page.locator('progress');assert.equal(await progress.isVisible(),true);
+ assert.equal(await page.getByRole('status').evaluate(n=>!n.closest('.bridge-dialogbody')),true);
+ await page.getByRole('button',{name:'إيقاف آمن بعد العملية الحالية'}).click();
+ await page.getByRole('status').filter({hasText:'توقف الاستيراد بأمان'}).waitFor();
+ await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(x=>x.textContent==='إضافة المجلد المحلي').disabled);
+ const saved=await page.evaluate(()=>{const f=window.testTables.sd_external_folders.find(f=>f.name==='many');return window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length});
+ assert.ok(saved>=5&&saved<122);
+ const entry=page.locator('article.bridge-linked-row').filter({hasText:'many · محلي'});
+ await entry.locator('input[webkitdirectory]').setInputFiles(many);
+ await entry.getByRole('button',{name:'استكمال استيراد المجلد'}).click();
+ await page.waitForFunction(()=>{const f=window.testTables.sd_external_folders.find(f=>f.name==='many');return !!f.last_sync_at&&window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length===122;});
+ assert.equal(await page.evaluate(()=>window.testTables.sd_external_folders.filter(f=>f.name==='many').length),1);
+ await page.getByRole('status').filter({hasText:`، ${saved} دون تغيير`}).waitFor();
+ assert.deepEqual(errors,[]);
+ console.log('PASS: large local folder (122 files), visible progress, safe pause, resume without duplicating saved files');
  console.log('PASS: upload 2 folders/4 files, subfolders, text indexing, deduplication, review, link 2+1 without closing, update and archive preserve 3 linked records; backend mocked.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));await fs.rm(tmp,{recursive:true,force:true});}
