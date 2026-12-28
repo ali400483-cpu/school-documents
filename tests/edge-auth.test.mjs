@@ -10,7 +10,7 @@ const db={
  from(table){const filters={};return{select(){return this},eq(k,v){filters[k]=v;return this},async maybeSingle(){
   if(table==='sd_elements')return{data:!mode.missingElement&&filters.school_id===school&&filters.id===element?{id:element,title:'التطوير المهني',details:mode.noReference?'':'ورش موثقة ومتابعة النتائج',standard_id:'standard'}:null};
   if(table==='sd_standards')return{data:filters.school_id===school?{title:'التعليم والتعلم'}:null};
-  if(table==='sd_evidence')return{data:!mode.otherSource&&filters.school_id===school&&filters.element_id===element&&filters.id===source?{id:source}:null};
+  if(table==='sd_evidence')return{data:!mode.otherSource&&filters.school_id===school&&filters.element_id===element&&filters.id===source?{id:source,url:mode.folder?'https://drive.google.com/drive/folders/test':null}:null};
   return{data:null};
  }};}
 };
@@ -35,9 +35,11 @@ mode={missingElement:true};assert.equal((await req()).status,403);
 mode={otherSource:true};assert.equal((await req()).status,403);
 mode={noReference:true};assert.equal((await (await req()).json()).score,null);
 mode={};assert.equal((await (await req({excerpt:'عنوان'})).json()).score,null);
+mode={folder:true};const folder=await (await req()).json();assert.equal(folder.score,null);assert.equal(folder.status,'folder_requires_individual_file');
+mode={};
 assert.equal((await req({confirm_redacted_excerpt:false})).status,422);
 assert.equal((await req({excerpt:excerpt+' name@example.com'})).status,422);
 assert.equal(apiCalls,0);
 mode={invalidQuote:true};assert.equal((await req()).status,502);
 mode={};const good=await (await req()).json();assert.equal(good.score,100);assert.equal(good.saved,false);assert.equal(good.official_score,false);
-console.log('15 assertions passed: mocked edge authorization, source scope, privacy gate, model grounding and read-only result');
+console.log('17 assertions passed: mocked edge authorization, source scope, privacy gate, model grounding and read-only result');
