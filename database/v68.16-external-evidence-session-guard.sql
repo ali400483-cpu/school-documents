@@ -1,0 +1,15 @@
+-- Explicitly exclude anonymous Auth users (even if assigned an authenticated JWT).
+-- Cover foreign keys identified by database advisors.
+create index sd_external_assessment_file_fk on public.sd_external_assessments(school_id,file_id);
+create index sd_external_folder_creator_fk on public.sd_external_folders(created_by);
+alter policy sd_ext_folders_read on public.sd_external_folders using (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id));
+alter policy sd_ext_folders_insert on public.sd_external_folders with check (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id) and created_by=(select auth.uid()));
+alter policy sd_ext_folders_update on public.sd_external_folders using (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id)) with check (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id));
+alter policy sd_ext_files_read on public.sd_external_files using (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id));
+alter policy sd_ext_files_insert on public.sd_external_files with check (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id));
+alter policy sd_ext_files_update on public.sd_external_files using (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id)) with check (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id));
+alter policy sd_ext_assess_read on public.sd_external_assessments using (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id));
+alter policy sd_ext_assess_insert on public.sd_external_assessments with check (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id));
+alter policy sd_ext_assess_update on public.sd_external_assessments using (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id)) with check (not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and public.sd_can_manage_school(school_id));
+alter policy sd_ext_storage_read on storage.objects using (bucket_id='sd-external-evidence' and not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and exists(select 1 from public.sd_external_folders f where f.school_id::text=(storage.foldername(objects.name))[1] and f.id::text=(storage.foldername(objects.name))[2] and public.sd_can_manage_school(f.school_id)));
+alter policy sd_ext_storage_insert on storage.objects with check (bucket_id='sd-external-evidence' and not coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) and exists(select 1 from public.sd_external_folders f where f.school_id::text=(storage.foldername(objects.name))[1] and f.id::text=(storage.foldername(objects.name))[2] and not f.archived and public.sd_can_manage_school(f.school_id)));
