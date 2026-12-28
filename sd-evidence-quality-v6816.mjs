@@ -47,7 +47,7 @@ export async function openQualityPreview({db,e,schoolId,standard,isActive}){
   const importButton=n('button','قراءة المرفق النصي المصرح به',body);importButton.type='button';importButton.className='secondary';importButton.hidden=true;
   const contentLabel=n('label','مقتطف من المحتوى الفعلي للشاهد (بعد إزالة البيانات الشخصية بالكامل)',body);
   const input=n('textarea',null,contentLabel);input.rows=7;input.maxLength=12000;input.placeholder='أدخل نصًا من الملف أو التقرير الفعلي؛ لا تكتفِ بعنوان الشاهد.';
-  n('p','لا تُرفع الملفات تلقائيًا إلى خدمة الذكاء. تُرسل فقط الفقرة التي راجعتها عند طلب التحليل. لا تمنح هذه النسخة درجة من رابط أو مجلد لم يُقرأ، ولا تعتبر المقتطف تحققًا من كامل الملف.',body).className='bridge-meta';
+  n('p','لا تُرفع الملفات تلقائيًا إلى خدمة الذكاء. تُرسل فقط الفقرة التي راجعتها عند طلب التحليل. لا يُستخدم تقييم الخطة التشغيلية إطلاقًا في أي محور. لا تمنح هذه النسخة درجة من رابط أو مجلد لم يُقرأ، ولا تعتبر المقتطف تحققًا من كامل الملف.',body).className='bridge-meta';
   const consent=n('label',null,body);const cb=n('input',null,consent);cb.type='checkbox';consent.append(document.createTextNode(' أؤكد خلو المقتطف من الأسماء والبيانات الشخصية والمعلومات الخاصة، وأوافق على تحليله.'));
   const run=n('button','تقويم المقتطف وفق المحاور الخمسة',body);run.type='button';run.className='bridge-primary';run.disabled=true;
   const result=n('section',null,body);result.setAttribute('aria-live','polite');
@@ -67,9 +67,9 @@ export async function openQualityPreview({db,e,schoolId,standard,isActive}){
     const r=await db.functions.invoke('sd-evidence-quality-v6816',{body:{school_id:schoolId,element_id:e.id,source_kind:row.kind,source_key:row.key,excerpt:input.value,confirm_redacted_excerpt:true}});
     if(!stillActive()||current!==row)return;result.replaceChildren();
     const v=r.data;if(r.error||!v?.success||v.school_id!==schoolId||v.element_id!==e.id||v.source_kind!==row.kind||v.source_key!==row.key)throw Error();
-    if(v.score===null){n('p','لا توجد درجة: المحتوى أو المرجع غير كافٍ.',result);return}
-    if(v.status!=='content_excerpt_reviewed'||v.analysis_basis!=='reviewer_supplied_excerpt'||v.official_score!==false||!Number.isInteger(v.score)||v.score<0||v.score>100||!Array.isArray(v.dimensions))throw Error();
-    assessed.set(row.id,{score:v.score,status:v.status,analysis_basis:v.analysis_basis,official_score:v.official_score,reviewedAt:Date.now(),revision:row.revision??null});updateQuality();
+    if(v.score===null){n('p',v.status==='independent_content_missing'?'لا توجد درجة: لم يتوفر دليل مستقل عن تقييم الخطة أو المحتوى غير كافٍ.':'لا توجد درجة: المحتوى أو المرجع غير كافٍ.',result);return}
+    if(v.status!=='content_excerpt_reviewed'||v.analysis_basis!=='reviewer_supplied_excerpt'||v.official_score!==false||v.evidence_basis!=='independent_evidence'||!Number.isInteger(v.score)||v.score<0||v.score>100||!Array.isArray(v.dimensions))throw Error();
+    assessed.set(row.id,{score:v.score,status:v.status,analysis_basis:v.analysis_basis,evidence_basis:v.evidence_basis,official_score:v.official_score,reviewedAt:Date.now(),revision:row.revision??null});updateQuality();
     n('h3',v.score+' / 100 — تقويم أولي للمقتطف',result);n('p','ليس تقييمًا رسميًا ولا إثباتًا لاكتمال الملف أو اعتمادًا للشاهد.',result);
     for(const x of v.dimensions){const card=n('article',null,result);card.className='bridge-linked-row';n('strong',x.title+' — '+x.points+'/'+x.max,card);n('p',x.reason,card);if(x.quote)n('p','قرينة نصية: '+x.quote,card)}
     n('p',v.summary,result);for(const x of list(v.missing))n('p','يلزم استكمال: '+x,result);

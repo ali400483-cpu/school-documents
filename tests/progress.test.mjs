@@ -11,7 +11,7 @@ assert.equal(planWindow(null,'2027-01-01',today),'unknown');
 assert.equal(riyadhDate(new Date('2026-12-27T22:00:00Z')),today);
 const schedules=summarizeUnprovidedPrograms([{id:'1'},{id:'2'},{id:'3'},{id:'4'},{id:'1'}],[{program_id:'1',start_date:'2027-01-17',end_date:'2027-03-01'},{program_id:'2',start_date:'2026-12-01',end_date:'2027-03-01'},{program_id:'3',start_date:'2026-11-01',end_date:'2026-12-01'}],today);
 assert.deepEqual(schedules,{total:4,future:1,in_window:1,elapsed:1,unknown:1});
-const result=(score,reviewedAt=1)=>({score,reviewedAt,status:'content_excerpt_reviewed',analysis_basis:'reviewer_supplied_excerpt',official_score:false});
+const result=(score,reviewedAt=1)=>({score,reviewedAt,status:'content_excerpt_reviewed',analysis_basis:'reviewer_supplied_excerpt',official_score:false,evidence_basis:'independent_evidence'});
 const a={id:'a',identity:'file:one',isPotentialEvidence:true},b={id:'b',isPotentialEvidence:true},c={id:'c',isPotentialEvidence:true},d={id:'d',isPotentialEvidence:false},alias={id:'alias',identity:'file:one',isPotentialEvidence:true};
 assert.equal(summarizeQuality([],new Map()).qualityAverage,null);
 assert.equal(summarizeQuality([a,b,d],new Map()).qualityAverage,null);
@@ -22,4 +22,5 @@ assert.equal(summarizeQuality([a,alias,b],new Map([['a',result(90)],['alias',res
 assert.equal(summarizeQuality([a,b],new Map([['a',result(90)],['b',{score:100}]])).qualityAverage,90);
 assert.equal(summarizeQuality([a,d],new Map([['d',result(80)]])).reviewed,1);
 assert.equal(summarizeQuality([a,b],new Map([['a',result(90)],['removed',result(0)]])).reviewed,1);
-console.log('18 assertions passed: scheduled windows, no missing-as-zero, actual zero, new arrivals, duplicate aliases, stale results and unknown dates');
+assert.equal(summarizeQuality([a],new Map([['a',{...result(100),evidence_basis:'plan_rating_only'}]])).qualityAverage,null);
+console.log('19 assertions passed: scheduled windows, no missing-as-zero, actual zero, new arrivals, duplicate aliases, stale results and unknown dates');

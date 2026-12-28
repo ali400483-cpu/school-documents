@@ -29,7 +29,7 @@ export function evidenceIdentity(row){
   return row?.id??null;
 }
 function validReview(r){
-  return r?.status==='content_excerpt_reviewed'&&r.analysis_basis==='reviewer_supplied_excerpt'&&r.official_score===false&&Number.isInteger(r.score)&&r.score>=0&&r.score<=100;
+  return r?.status==='content_excerpt_reviewed'&&r.analysis_basis==='reviewer_supplied_excerpt'&&r.official_score===false&&r.evidence_basis==='independent_evidence'&&Number.isInteger(r.score)&&r.score>=0&&r.score<=100;
 }
 export function summarizeQuality(rows,results){
   const groups=new Map();
