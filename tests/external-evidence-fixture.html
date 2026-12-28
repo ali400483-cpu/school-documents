@@ -1,0 +1,20 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body><script type="module">
+import {openExternalEvidence} from '/external-evidence-v6816.mjs';
+const tables={sd_external_folders:[],sd_external_files:[],sd_evidence:[]};
+const objects=new Map();let ix=0;
+const ret=data=>({data,error:null});
+class Q{
+ constructor(table){this.table=table;this.filters=[];this.action='select';this.rows=tables[table];}
+ select(){return this;} eq(k,v){this.filters.push(x=>x[k]===v);return this;} order(){return this;} range(s,e){this.rangeParams=[s,e];return this;}
+ insert(data){this.action='insert';this.data=data;return this;} upsert(data){this.action='upsert';this.data=data;return this;} update(data){this.action='update';this.data=data;return this;}
+ single(){this.isSingle=true;return this;}
+ then(resolve,reject){try{let res;if(this.action==='insert'){const row={id:'id'+(++ix),archived:false,...this.data};if(this.table==='sd_evidence'&&this.rows.some(x=>x.element_id===row.element_id&&x.external_content_sha256===row.external_content_sha256))return Promise.resolve({data:null,error:{message:'duplicate'}}).then(resolve,reject);this.rows.push(row);res=this.isSingle?row:[row];}
+ else if(this.action==='upsert'){let row=this.rows.find(x=>x.school_id===this.data.school_id&&x.folder_id===this.data.folder_id&&x.relative_path===this.data.relative_path);if(row)Object.assign(row,this.data);else {row={id:'id'+(++ix),...this.data};this.rows.push(row);}res=[row];}
+ else if(this.action==='update'){res=this.rows.filter(x=>this.filters.every(f=>f(x)));res.forEach(x=>Object.assign(x,this.data));}else{res=this.rows.filter(x=>this.filters.every(f=>f(x)));if(this.rangeParams)res=res.slice(this.rangeParams[0],this.rangeParams[1]+1);}
+ return Promise.resolve(ret(res)).then(resolve,reject);}catch(e){return Promise.reject(e).then(resolve,reject);}}
+}
+const db={from:t=>new Q(t),storage:{from:b=>({upload:async(k,v)=>{objects.set(b+'/'+k,v);return ret({path:k})},download:async(k)=>ret(objects.get(b+'/'+k)),remove:async(keys)=>{for(const k of keys)objects.delete(b+'/'+k);return ret([])},createSignedUrl:async()=>ret({signedUrl:'https://example.com/test'})})},functions:{invoke:async(n,{body})=>ret({success:true,results:body.file_ids.map(file_id=>({file_id,recommended:true,score:90,reason:'صلة واضحة بالمؤشر',dimensions:{indicator:30,details:25,examples:20,practice:10,validity:5},locations:['النص'],missing:[]}))})}};
+window.testTables=tables;window.linkEvents=[];
+await openExternalEvidence({db,schoolId:'school-1',userId:'u1',element:{id:'e1',title:'التطوع'},afterLink:async n=>window.linkEvents.push(n)});
+window.ready=true;
+</script></body></html>

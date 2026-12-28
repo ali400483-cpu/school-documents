@@ -1,0 +1,32 @@
+name: External evidence verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'external-evidence-v6816.mjs'
+      - 'supabase/functions/sd-external-match-v6816/**'
+      - 'tests/external-evidence*'
+      - '.github/workflows/external-evidence-test.yml'
+  push:
+    branches: [v68-16-external-evidence-folders]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Unit checks
+        run: |
+          node --check external-evidence-v6816.mjs
+          node --test tests/external-evidence.test.mjs
+      - name: Install pinned browser test dependency
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Browser workflow with synthetic files
+        run: node tests/external-evidence-browser.test.mjs
