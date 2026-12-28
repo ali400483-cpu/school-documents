@@ -50,5 +50,15 @@ try{
  await link.click();await page.waitForFunction(()=>window.testTables.sd_evidence.length===3);
  const data=await page.evaluate(()=>({e:window.testTables.sd_evidence,events:window.linkEvents,open:!!document.querySelector('dialog[open]')}));
  assert.deepEqual(data.events,[2,1]);assert.equal(data.e.length,3);assert.ok(data.e.every(e=>!e.is_published&&e.school_id==='school-1'&&e.element_id==='e1'));assert.equal(new Set(data.e.map(e=>e.external_content_sha256)).size,3);assert.equal(data.open,true);assert.deepEqual(errors,[]);
- console.log('PASS: upload 2 local folders/4 files, nested directories, actual text indexing, content deduplication, approval required, link 2+1 private evidence records, picker stays open; backend mocked.');
+ await fs.rm(path.join(one,'sub','b.txt'));
+ const updated=page.locator('input[webkitdirectory]').nth(1);
+ await updated.setInputFiles(one);await page.getByRole('button',{name:'تحديث الملفات'}).first().click();
+ await page.waitForFunction(()=>window.testTables.sd_external_files.some(f=>f.relative_path==='sub/b.txt'&&!f.present));
+ await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(x=>x.textContent==='تحديث الملفات').disabled);
+ assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'local update does not remove linked records');
+ await page.getByRole('button',{name:'أرشفة المجلد'}).first().click();
+ await page.waitForFunction(()=>window.testTables.sd_external_folders.some(f=>f.archived));
+ assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'archive does not remove linked records');
+ assert.deepEqual(errors,[]);
+ console.log('PASS: upload 2 folders/4 files, subfolders, text indexing, deduplication, review, link 2+1 without closing, update and archive preserve 3 linked records; backend mocked.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));await fs.rm(tmp,{recursive:true,force:true});}

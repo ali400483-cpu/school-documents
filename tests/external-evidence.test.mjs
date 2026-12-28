@@ -13,3 +13,15 @@ test('reject unrelated document content despite topic of indicator',()=>assert.o
 test('match content and verify actual locations plus validity cap',()=>{const p=profile(e,good,1);assert.ok(p.evidence);const r=scoreResult(good,p,model);assert.equal(r.recommended,true);assert.equal(r.score,95);assert.deepEqual(r.locations,['صفحة 2']);});
 test('partial read capped; unreadable excluded',()=>{const f={...good,index_state:'partial'};assert.equal(scoreResult(f,profile(e,f,1),model).score,74);assert.equal(profile(e,{index_state:'unreadable',pages:[]},1),null);});
 test('invalid model response never becomes score',()=>{const r=scoreResult(good,profile(e,good,1),{...model,dimensions:{...model.dimensions,indicator:99}});assert.equal(r.score,null);assert.equal(r.recommended,false);});
+
+test('Pilot UI is opt-in and management actions remain behind authorization',()=>{
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const m=html.match(/function sdExternalPilotEnabled\(\)\{([^\n]+)\}/);
+ assert.ok(m,'pilot parameter function exists');
+ const flag=new Function('location',m[1]);
+ assert.equal(flag({search:''}),false);
+ assert.equal(flag({search:'?external_evidence_pilot=1'}),true);
+ assert.equal(flag({search:'?external_evidence_pilot=0'}),false);
+ assert.ok(html.includes("if(editable&&sdExternalPilotEnabled())btn(tools,'إدارة المجلدات الخارجية"));
+ assert.ok(html.includes("if(!sdExternalPilotEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;"));
+});
