@@ -116,7 +116,7 @@ Deno.serve(async req=>{
  try{
   const auth=req.headers.get("Authorization");if(!auth?.startsWith("Bearer "))return reply({error:"Unauthorized"},401);
   const db=createClient(Deno.env.get("SUPABASE_URL"),Deno.env.get("SUPABASE_ANON_KEY"),{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
-  const user=await db.auth.getUser();if(user.error||!user.data?.user)return reply({error:"Unauthorized"},401);
+  const user=await db.auth.getUser();if(user.error||!user.data?.user||user.data.user.is_anonymous===true)return reply({error:"Unauthorized"},401);
   const {school_id:sid,element_id:eid,file_ids:ids}=await req.json();if(!uuid.test(sid||"")||!uuid.test(eid||"")||!Array.isArray(ids)||ids.length<1||ids.length>15||ids.some(x=>typeof x!=="string"||!uuid.test(x)))return reply({error:"Invalid request"},400);
   const allowed=await db.rpc("sd_can_manage_school",{p_school_id:sid});if(allowed.error||allowed.data!==true)return reply({error:"لا توجد صلاحية"},403);
   const {data:e,error:ee}=await db.from("sd_elements").select("id,title,details").eq("school_id",sid).eq("id",eid).eq("is_active",true).maybeSingle();if(ee||!e)return reply({error:"العنصر غير متاح"},403);
