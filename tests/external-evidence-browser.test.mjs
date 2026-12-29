@@ -13,7 +13,7 @@ const a='تقرير تنفيذ برنامج التطوع وخدمة المجتم
 await fs.writeFile(path.join(one,'a.txt'),a);await fs.writeFile(path.join(one,'sub','b.txt'),'تطوع الطلاب، محضر تنفيذ البرنامج.');
 await fs.writeFile(path.join(two,'copy.txt'),a);await fs.writeFile(path.join(two,'c.txt'),'تقرير آخر عن التطوع والممارسة.');
 const routes={'/':{file:path.join(repo,'tests','external-evidence-fixture.html'),type:'text/html; charset=utf-8'},'/external-evidence-v6816.mjs':{file:path.join(repo,'external-evidence-v6816.mjs'),type:'text/javascript; charset=utf-8'}};
-const server=http.createServer(async (req,res)=>{try{const r=routes[req.url];if(!r){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',r.type);res.end(await fs.readFile(r.file));}catch{res.writeHead(500);res.end();}});
+const server=http.createServer(async (req,res)=>{try{const r=routes[new URL(req.url,'http://127.0.0.1').pathname];if(!r){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',r.type);res.end(await fs.readFile(r.file));}catch{res.writeHead(500);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
@@ -34,16 +34,19 @@ try{
  assert.ok(await page.evaluate(()=>window.testTables.sd_external_files.every(f=>f.index_state==='read'&&f.pages[0]?.text)));
  // Verify the user's reported case: no empty-looking result and no manual list by default.
  await page.evaluate(()=>window.matchMode='none');
- await page.getByRole('button',{name:'تحليل محتوى المجلدات'}).click();
+ await page.getByRole('button',{name:/تحليل محتوى المجلدات|عرض التحليل المحفوظ/}).click();
  await page.getByText('لا توجد شواهد مرشحة أو مساندة وفق المؤشر.',{exact:false}).waitFor();
  assert.equal(await page.locator('.bridge-sourcecard').count(),0,'rejected files hidden by default');
  assert.match(await page.locator('.sd-external-summary').textContent(),/تم تحليل: 3/);
- await page.evaluate(()=>window.matchMode='mixed');
- await page.getByRole('button',{name:'تحليل محتوى المجلدات'}).click();
+ await page.evaluate(()=>(window.matchMode='mixed',window.testTables.sd_external_assessments.length=0));
+ await page.getByRole('button',{name:/تحليل محتوى المجلدات|عرض التحليل المحفوظ/}).click();
  await page.locator('[data-kind=direct]').waitFor();
  assert.equal(await page.locator('[data-kind=direct]').count(),1);
  assert.equal(await page.locator('[data-kind=supporting]').count(),1);
  assert.equal(await page.locator('[data-kind=excluded]').count(),0);
+ const stats=await page.evaluate(()=>window.summary());assert.equal(stats.recommended,1);assert.equal(stats.supporting,1);
+ const calls=await page.evaluate(()=>window.matchCalls.length);await close.click();await page.locator('dialog[open]').waitFor({state:'detached'});await page.evaluate(()=>window.reopen());await page.locator('[data-kind=direct]').waitFor();assert.equal(await page.evaluate(()=>window.matchCalls.length),calls,'reopening preserves matching results without another model request');
+
  assert.equal(await page.locator('.bridge-source-title strong').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16),true);
  assert.equal(await page.locator('.bridge-sourcecard .bridge-meta').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=14&&getComputedStyle(n).opacity==='1'),true);
  await page.getByText('عرض الملفات الأخرى للمراجعة الاختيارية (1)',{exact:true}).click();
@@ -55,14 +58,14 @@ try{
  assert.equal(await page.locator('.bridge-source-title strong').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16),true);
  await page.setViewportSize({width:1280,height:900});
  assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),0,'no files linked automatically');
- await page.evaluate(()=>window.matchMode='all');
- await page.getByRole('button',{name:'تحليل محتوى المجلدات'}).click();
+ await page.evaluate(()=>(window.matchMode='all',window.testTables.sd_external_assessments.length=0));
+ await page.getByRole('button',{name:/تحليل محتوى المجلدات|عرض التحليل المحفوظ/}).click();
  await page.getByRole('status').filter({hasText:'3 مرشح، 0 مساند'}).waitFor();
  await page.waitForFunction(()=>document.querySelectorAll('[data-kind=direct]').length===3);
  const choices=page.locator('.bridge-source-title input[type=checkbox]');
  assert.equal(await choices.count(),3,'identical content from two folders appears only once');
  await choices.nth(0).check();await choices.nth(1).check();
- const link=page.getByRole('button',{name:'ربط الشواهد المحددة (خاصة)'});
+ const link=page.getByRole('button',{name:'اعتماد وربط الشواهد المحددة (خاصة)'});
  await link.click();
  await page.getByText('حدد الشواهد وأكد مراجعتها.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),0);
@@ -97,19 +100,57 @@ try{
  await page.getByRole('status').filter({hasText:'توقف الاستيراد بأمان'}).waitFor();
  await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(x=>x.textContent==='إضافة المجلد المحلي').disabled);
  const saved=await page.evaluate(()=>{const f=window.testTables.sd_external_folders.find(f=>f.name==='many');return window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length});
- assert.ok(saved>=5&&saved<122);
+ assert.ok(saved>=5&&saved<=20);
  const entry=page.locator('article.bridge-linked-row').filter({hasText:'many · محلي'});
- await entry.locator('input[webkitdirectory]').setInputFiles(many);
- await entry.getByRole('button',{name:'استكمال استيراد المجلد'}).click();
- await page.waitForFunction(()=>{const f=window.testTables.sd_external_folders.find(f=>f.name==='many');return !!f.last_sync_at&&window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length===122;});
+ let previous=saved;
+ while(previous<122){
+  await entry.getByRole('button',{name:'استكمال الدفعة التالية'}).click();
+  await page.waitForFunction(n=>{const f=window.testTables.sd_external_folders.find(x=>x.name==='many');return window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length>n;},previous);
+  await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(x=>x.textContent==='إضافة المجلد المحلي').disabled);
+  const now=await page.evaluate(()=>{const f=window.testTables.sd_external_folders.find(f=>f.name==='many');return window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length});
+  assert.ok(now-previous<=20,'each continuation indexes at most 20 files');previous=now;
+ }
+ await page.waitForFunction(()=>!!window.testTables.sd_external_folders.find(f=>f.name==='many').last_sync_at);
  assert.equal(await page.evaluate(()=>window.testTables.sd_external_folders.filter(f=>f.name==='many').length),1);
- await page.getByRole('status').filter({hasText:`، ${saved} دون تغيير`}).waitFor();
- await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(x=>x.textContent==='إغلاق').disabled);
  assert.equal(await close.isEnabled(),true,'close restored on desktop after successful resume');
+ const a=await page.evaluate(()=>window.summaryAnalyze());assert.equal(a.analyzed,20);assert.ok(a.remaining>0);
+ const b=await page.evaluate(()=>window.summaryAnalyze());assert.equal(b.analyzed,40);assert.equal(b.remaining,a.remaining-20);
+ assert.ok(await page.evaluate(()=>window.matchCalls.every(x=>x<=15)));
  await page.setViewportSize({width:390,height:844});
  assert.equal(await close.isVisible(),true,'close visible on mobile');assert.equal(await close.isEnabled(),true,'close enabled on mobile');
  await close.click();await page.locator('dialog[open]').waitFor({state:'detached'});
  assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'closing preserves previously linked evidence');
+ // Exercise the actual source hub code with controlled metadata and indexed files.
+ const html=await fs.readFile(path.join(repo,'index.html'),'utf8');const hubSource=html.slice(html.indexOf('function sdAllSourcesDialog('),html.indexOf('async function sdManualDialog('));
+ await page.evaluate(source=>{
+  const factory=new Function(source+`
+  function node(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;parent?.append(n);return n;}
+  function btn(parent,text,action){const n=node('button',text,parent);n.type='button';n.onclick=action;return n;}
+  const db=window.testDB,user={id:'u1'},editable=true,publicView=false,school={id:'school-1',slug:'sample'},sdEvidenceSnapshot=null;
+  let sdEvidenceReturn,sdEvidenceHub,cache=null;
+  function sdActiveEvidenceHub(e,id){return sdEvidenceHub?.dialog.open?sdEvidenceHub:null;}
+  function sdAIPeek(){return cache;}
+  async function sdAIRequest(e,id){return cache={recommendations:[{source_kind:'plan'},{source_kind:'plan'},{source_kind:'tamkeen'}],manual_count:1};}
+  function sdAIStatusText(){return 'تم تحليل المصادر الوصفية فقط';}
+  function bridgeCandidates(){return [{level:2},{level:1}];}
+  function sdManualReference(){return {links:1};}
+  function sdExternalFoldersEnabled(){return true;}
+  function sdRestoreEvidence(){} function $(){return null;} function edit(){} function bridgeDialog(){} function tamkeenPicker(){} function sdManualDialog(){}
+  function sdOpenExternalEvidence(){return window.reopen();}
+  return sdAllSourcesDialog;
+  `);
+  factory()(window.testElement,{allowed:true,sources:[]},'school-1',{title:'التطوع'});
+ },hubSource);
+ const hub=page.getByRole('dialog',{name:'اختيار شواهد من جميع المصادر'});
+ await hub.getByText('2 مرشح وصفي للمراجعة',{exact:true}).waitFor();
+ await hub.getByText('1 مرشح وصفي للمراجعة',{exact:true}).waitFor();
+ await hub.getByText('1 رابط مطابق للعنوان — للمراجعة فقط',{exact:true}).waitFor();
+ await hub.getByText('60 شاهد مرشح من المحتوى',{exact:true}).waitFor();
+ assert.equal(await hub.locator('.bridge-suggestion').count(),3,'only real candidates have yellow labels; guide links are labeled unverified');
+ assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'the source overview never approves automatically');
+ await hub.getByRole('button',{name:'إنهاء',exact:true}).click();
+ assert.deepEqual(errors,[]);
+ console.log('PASS: actual hub auto-analysis identifies sources by real metadata/cached content results, without automatic approval.');
  assert.deepEqual(errors,[]);
  console.log('PASS: large local folder (122 files), visible progress, safe pause, resume without duplicating saved files');
  console.log('PASS: upload 2 folders/4 files, subfolders, text indexing, deduplication, review, link 2+1 without closing, update and archive preserve 3 linked records; backend mocked.');

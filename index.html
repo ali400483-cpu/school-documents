@@ -527,7 +527,7 @@ function sdRestoreEvidence(root,target){
  (action||row).scrollIntoView({block:'center',behavior:'auto'});
 }
 function sdExternalFoldersEnabled(){return Boolean(user&&!user.is_anonymous&&editable&&!publicView&&school?.id);}
-async function sdOpenExternalEvidence(e,schoolId){if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.3');await mod.openExternalEvidence({db,schoolId,userId:user.id,element:e,goBack:e?sdSourceBackLabel(e,schoolId):'إغلاق',afterLink:e?async n=>sdRefreshEvidence(e,schoolId,'تم ربط '+n+' شاهد من المجلدات الخارجية؛ يمكنك إضافة المزيد.'):null});}catch(err){$('status').textContent='تعذر فتح المجلدات الخارجية: '+(err?.message||String(err));throw err;}}
+async function sdOpenExternalEvidence(e,schoolId){if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.4');await mod.openExternalEvidence({db,schoolId,userId:user.id,element:e,goBack:e?sdSourceBackLabel(e,schoolId):'إغلاق',afterLink:e?async n=>sdRefreshEvidence(e,schoolId,'تم ربط '+n+' شاهد من المجلدات الخارجية؛ يمكنك إضافة المزيد.'):null,afterClose:e?()=>sdActiveEvidenceHub(e,schoolId)?.refreshExternal?.():null});}catch(err){$('status').textContent='تعذر فتح المجلدات الخارجية: '+(err?.message||String(err));throw err;}}
 function sdAllSourcesDialog(e,bridge,schoolId,standard,place='detail'){
  if(!user||!editable||publicView||school?.id!==schoolId)return;
  const active=sdActiveEvidenceHub(e,schoolId);if(active)return;
@@ -538,24 +538,44 @@ function sdAllSourcesDialog(e,bridge,schoolId,standard,place='detail'){
  node('p','اختر من أي مصدر؛ بعد حفظ الشاهد ستعود إلى هذه النافذة لإضافة المزيد إلى العنصر نفسه. اضغط إنهاء عند اكتمال العمل.',body).className='bridge-meta';
  const footer=node('div',null,d);footer.className='bridge-dialogfoot';const counter=node('p','',footer);counter.className='bridge-meta';counter.setAttribute('aria-live','polite');const msg=node('p','',footer);msg.className='bridge-meta';msg.setAttribute('role','status');
  const finish=btn(footer,'إنهاء إضافة الشواهد',()=>d.close());finish.className='bridge-primary';
- const controls=[];let currentBridge=bridge,opening=false,refreshing=false;
- const aiPanel=node('section',null,body);aiPanel.className='bridge-missing-row';node('h3','الترشيح الذكي وفق أمثلة وتفاصيل المؤشر',aiPanel);const aiText=node('p','يحلل عناوين الشواهد وموضوعاتها وأهدافها، ويستبعد التعارض؛ لا يعتمد الوثائق تلقائيًا.',aiPanel);const aiButton=btn(aiPanel,'تحليل المصادر المرتبطة بالذكاء الاصطناعي',()=>launch(async()=>{aiText.textContent='جارٍ تحليل الخطة وتمكين…';try{const data=await sdAIRequest(e,schoolId);renderAI(data);session.update(sdEvidenceSnapshot);}catch(err){aiText.textContent='تعذر التحليل الذكي الآن؛ يمكنك إعادة المحاولة أو مراجعة المصادر يدويًا.';}}));aiButton.className='bridge-primary';controls.push({button:aiButton,enabled:true});
- function renderAI(data){if(!data)return;const plan=data.recommendations.filter(x=>x.source_kind==='plan').length,tk=data.recommendations.filter(x=>x.source_kind==='tamkeen'||x.source_kind==='live').length;aiText.textContent=sdAIStatusText(data)+' الخطة: '+plan+' · تمكين: '+tk+'. '+(data.manual_count!=null?'دليل المعايير: '+data.manual_count+' رابط مطابق لعنوان العنصر، محتواه غير مفحوص. ':'')+(data.needed?.length?'الشواهد المطلوب استكمالها: '+data.needed.join('؛ '):'');aiButton.textContent='عرض التحليل المحفوظ';}
- function sync(){const busy=opening||refreshing;for(const x of controls)x.button.disabled=busy||!x.enabled;finish.disabled=close.disabled=busy;}
+ const controls=[];let currentBridge=bridge,opening=false,refreshing=false,analyzing=false,externalLoading=false,externalSequence=0;
+ const aiPanel=node('section',null,body);aiPanel.className='bridge-missing-row';node('h3','الترشيح الذكي وفق أمثلة وتفاصيل المؤشر',aiPanel);
+ const aiText=node('p','جارٍ البحث في المصادر المرتبطة…',aiPanel);const externalText=node('p','',aiPanel);externalText.className='bridge-meta';
+ const aiButton=btn(aiPanel,'تحليل المصادر المرتبطة بالذكاء الاصطناعي',()=>void analyzeSources(true));aiButton.className='bridge-primary';
+ function badge(record,label,kind='bridge-suggestion'){if(!record)return;record.marker.className=kind;record.marker.textContent=label||'';record.marker.style.display=label?'inline-block':'none';}
+ function renderAI(data){if(!data)return;const plan=data.recommendations.filter(x=>x.source_kind==='plan').length,tk=data.recommendations.filter(x=>x.source_kind==='tamkeen'||x.source_kind==='live').length;aiText.textContent=sdAIStatusText(data)+' الخطة: '+plan+' · تمكين: '+tk+'. '+(data.manual_count!=null?'دليل المعايير: '+data.manual_count+' رابط مطابق لعنوان العنصر، محتواه غير مفحوص. ':'')+(data.needed?.length?'الشواهد المطلوب استكمالها: '+data.needed.join('؛ '):'');badge(planEntry,plan&&planEntry.enabled?plan+' مرشح وصفي للمراجعة':'');badge(tamkeenEntry,tk?tk+' مرشح وصفي للمراجعة':'');}
+ async function refreshExternal(analyze=false){
+  if(!externalEntry||externalLoading||!d.open)return;const seq=++externalSequence;externalLoading=true;externalEntry.button.disabled=true;
+  if(analyze)externalText.textContent='جارٍ تحليل محتوى المجلدات — حتى 20 ملفًا في الدفعة.';
+  try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.4');const result=await mod.analyzeExternalSource({db,schoolId,element:e,analyze,onProgress:(done,total)=>{if(d.open&&seq===externalSequence)externalText.textContent='المجلدات: تم تحليل '+done+' / '+total;}});if(!d.open||seq!==externalSequence)return;
+   badge(externalEntry,result.recommended?result.recommended+' شاهد مرشح من المحتوى':result.supporting?result.supporting+' شاهد مساند يحتاج استكمالًا':'',result.recommended?'bridge-suggestion':'bridge-pill');
+   externalEntry.description.textContent='ملفات مفهرسة: '+result.files+' · تم تحليل '+result.analyzed+' · '+result.recommended+' مرشح · '+result.supporting+' مساند'+(result.remaining?' · متبقي '+result.remaining+' للتحليل':'')+'.';
+   externalText.textContent=result.remaining?'المجلدات: بقي '+result.remaining+' ملف؛ اضغط استكمال التحليل.':'المجلدات: اكتمل تحليل الملفات المقروءة المتاحة.';
+   aiButton.textContent=result.remaining?'استكمال تحليل جميع المصادر':'تحديث نتائج المصادر المرتبطة';
+  }catch(err){if(d.open)externalText.textContent='تعذر تحليل المجلدات الآن؛ باقي المصادر مستقلة ويمكن مراجعتها.';}finally{externalLoading=false;if(d.open){sync();externalEntry.button.disabled=opening||refreshing;}}
+ }
+ async function analyzeSources(force=false){
+  if(analyzing||!d.open)return;analyzing=true;aiButton.disabled=true;const cached=sdAIPeek(e,schoolId);if(cached&&!force)renderAI(cached);else aiText.textContent='جارٍ تحليل الخطة وتمكين…';
+  await Promise.allSettled([sdAIRequest(e,schoolId,false).then(data=>{if(d.open){renderAI(data);session.update(sdEvidenceSnapshot);}}).catch(()=>{if(d.open)aiText.textContent='تعذر تحليل الخطة وتمكين الآن؛ يمكن متابعة المصادر الأخرى.';}),refreshExternal(true)]);
+  analyzing=false;if(d.open)aiButton.disabled=false;
+ }
+ function sync(){const busy=opening||refreshing;for(const x of controls)x.button.disabled=busy||!x.enabled||(x===externalEntry&&externalLoading);aiButton.disabled=busy||analyzing;finish.disabled=close.disabled=busy;}
  async function launch(action){if(opening||refreshing||!d.open)return;opening=true;msg.textContent='';sync();try{await action();}catch(err){msg.textContent='تعذر فتح المصدر: '+(err?.message||String(err));}finally{opening=false;sync();}}
- function entry(title,desc,action,enabled=true){const card=node('section',null,body);card.className='bridge-missing-row';node('h3',title,card);const description=node('p',desc,card);const button=btn(card,enabled?'اختيار الشواهد':'غير متاح لهذه المدرسة',()=>launch(action));button.className='bridge-primary';const record={description,button,enabled};controls.push(record);button.disabled=!enabled;return record;}
+ function entry(title,desc,action,enabled=true){const card=node('section',null,body);card.className='bridge-missing-row';node('h3',title,card);const marker=node('span','',card);marker.style.display='none';const description=node('p',desc,card);const button=btn(card,enabled?'اختيار الشواهد':'غير متاح لهذه المدرسة',()=>launch(action));button.className='bridge-primary';const record={description,button,enabled,marker};controls.push(record);button.disabled=!enabled;return record;}
  const planEntry=entry('الخطة التشغيلية','',()=>bridgeDialog(e,currentBridge,schoolId,standard?.title||''),!!currentBridge?.allowed);
  const tamkeenEntry=entry('تمكين معلم','الشواهد الإلكترونية والتقارير الحية للخدمات المرتبطة؛ الترشيح ثم مراجعة الإدارة.',()=>tamkeenPicker(e,schoolId,standard));
  const info=sdManualReference(e,standard,school?.slug);
- entry('دليل المعايير والمؤشرات',info?(info.links?'توجد روابط مطابقة لعنوان العنصر؛ لا يثبت ذلك ملاءمة محتوى الملفات.':'لا توجد روابط محفوظة لهذا العنصر؛ يمكن مراجعة الدليل.'):'لا يوجد دليل مربوط بهذا العنصر والمدرسة.',()=>sdManualDialog(e,standard,schoolId,info),!!info);
- if(sdExternalFoldersEnabled())entry('المجلدات الخارجية (محلي وGoogle Drive)','إدارة عدة مجلدات وترشيح الشواهد من محتواها، ومراجعتها وربط عدة ملفات بالعنصر نفسه.',()=>sdOpenExternalEvidence(e,schoolId));
+ const manualEntry=entry('دليل المعايير والمؤشرات',info?(info.links?'توجد روابط مطابقة لعنوان العنصر؛ لا يثبت ذلك ملاءمة محتوى الملفات.':'لا توجد روابط محفوظة لهذا العنصر؛ يمكن مراجعة الدليل.'):'لا يوجد دليل مربوط بهذا العنصر والمدرسة.',()=>sdManualDialog(e,standard,schoolId,info),!!info);
+ if(info?.links)badge(manualEntry,info.links+' رابط مطابق للعنوان — للمراجعة فقط','bridge-pill');
+ const externalEntry=sdExternalFoldersEnabled()?entry('المجلدات الخارجية (محلي وGoogle Drive)','جارٍ التحقق من الترشيحات المحفوظة…',()=>sdOpenExternalEvidence(e,schoolId)):null;
  const fallback=node('details',null,body);node('summary','إضافة مصدر غير مرتبط إلكترونيًا',fallback);node('p','يستخدم الإدخال اليدوي فقط عند عدم توفر المصدر في الربط المباشر.',fallback);
  for(const [label,action] of [['رفع ملف أو إدخال رابط شاهد',()=>edit(e,null)],['شاهد من تمكين غير مربوط بعد',()=>edit(e,null,'tamkeen')]]){const b=btn(fallback,label,()=>launch(action));b.className='secondary';controls.push({button:b,enabled:true});}
- const session={dialog:d,schoolId,elementId:e.id,notice:v=>{msg.textContent=v;},setRefreshing:v=>{refreshing=v;sync();},update:snapshot=>{
+ const session={dialog:d,schoolId,elementId:e.id,refreshExternal:()=>refreshExternal(false),notice:v=>{msg.textContent=v;},setRefreshing:v=>{refreshing=v;sync();},update:snapshot=>{
   const valid=snapshot?.schoolId===schoolId;if(valid)currentBridge=snapshot.bridge;
   const count=valid?(snapshot.counts.get(e.id)||{total:0,plan:0,tamkeen:0,other:0,pending:0}):null;
   const planCount=currentBridge?.allowed?bridgeCandidates(e,currentBridge).length:0;
   planEntry.enabled=!!currentBridge?.allowed;planEntry.button.textContent=planEntry.enabled?'اختيار الشواهد':'غير متاح لهذه المدرسة';
+  if(!sdAIPeek(e,schoolId))badge(planEntry,planCount?planCount+' مرشح أولي — يحتاج فحص المحتوى':'');
   planEntry.description.textContent=planEntry.enabled?'الأهداف والبرامج ومؤشرات الأداء والملفات؛ '+planCount+' مرشّح للمراجعة'+(count?' · '+count.plan+' شاهد مرتبط':'')+'.':'لم يتوفر الربط المصرح به للخطة.';
   tamkeenEntry.description.textContent='الشواهد الإلكترونية والتقارير الحية للخدمات المرتبطة؛ الترشيح ثم مراجعة الإدارة.'+(count&&!snapshot.tamkeenLoadError?' '+count.tamkeen+' معتمد للربط · '+count.pending+' بانتظار المراجعة.':'');
   counter.textContent=count?(snapshot.tamkeenLoadError?'الشواهد المرتبطة المتاحة: '+count.total+' · تعذر تحديث ملخص تمكين':'الشواهد المرتبطة: '+count.total+' · بانتظار المراجعة أو الاستكمال: '+count.pending):'اختر مصدرًا لإضافة الشواهد.';
@@ -563,7 +583,7 @@ function sdAllSourcesDialog(e,bridge,schoolId,standard,place='detail'){
  }};
  sdEvidenceHub=session;session.update(sdEvidenceSnapshot);renderAI(sdAIPeek(e,schoolId));
  d.addEventListener('cancel',ev=>{if(opening||refreshing)ev.preventDefault();});
- d.addEventListener('close',()=>{if(sdEvidenceHub===session)sdEvidenceHub=null;d.remove();if(user&&!publicView&&school?.id===schoolId)sdRestoreEvidence($('content'),{elementId:e.id,schoolId,place});},{once:true});d.showModal();
+ d.addEventListener('close',()=>{if(sdEvidenceHub===session)sdEvidenceHub=null;d.remove();if(user&&!publicView&&school?.id===schoolId)sdRestoreEvidence($('content'),{elementId:e.id,schoolId,place});},{once:true});d.showModal();void analyzeSources(false);
 }
 async function sdManualDialog(e,standard,schoolId,info){
  if(!user||!editable||publicView||school?.id!==schoolId||!info)return;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {driveFolderId,uniqueByHash} from '../external-evidence-v6816.mjs';
+import {driveFolderId,uniqueByHash,fitsImportBatch,validExternalResults} from '../external-evidence-v6816.mjs';
 const code=fs.readFileSync(new URL('../supabase/functions/sd-external-match-v6816/index.ts',import.meta.url),'utf8').replace(/^import[^\n]*\n/,'').split('Deno.serve(')[0]+'\nexport {profile,scoreResult};';
 const {profile,scoreResult}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const e={title:'تدعم المدرسة حصول المعلمين على الرخصة المهنية',details:'توفير مواد تدريبية للرخصة المهنية للمعلمين وتخصيص وقت ودورات تدريبية ونتائج متابعة'};
@@ -30,7 +30,7 @@ test('External folders stay visible on the normal URL for authorized school admi
   assert.equal(flag(user,true,false,{slug:'missing-id'},{search}),false);
  }
  assert.ok(html.includes("if(editable&&sdExternalFoldersEnabled())btn(tools,'إدارة المجلدات الخارجية"));
- assert.ok(html.includes("if(sdExternalFoldersEnabled())entry('المجلدات الخارجية"));
+ assert.ok(html.includes("sdExternalFoldersEnabled()?entry('المجلدات الخارجية"));
  assert.ok(html.includes("if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;"));
  assert.ok(!html.includes("get('external_evidence_pilot')"),'URL is not an access dependency');
 });
@@ -69,4 +69,18 @@ test('private raw content never leaves the feature extractor; examples are publi
  const file={...good,pages:[{label:'صفحة 2',text:good.pages[0].text+' PERSON_SECRET_12345 اسم خاص 999999999999'}]};
  const p=profile(e,file,1),payload=JSON.stringify(p.evidence);
  assert.ok(p.evidence);assert.ok(!payload.includes('PERSON_SECRET'));assert.ok(!payload.includes('999999999999'));
+});
+
+test('batch caps: 20 files, 100 MiB total and 50 MiB each',()=>{
+ const mb=1024*1024;
+ assert.equal(fitsImportBatch(19,99*mb,mb),true);assert.equal(fitsImportBatch(20,0,1),false);
+ assert.equal(fitsImportBatch(0,60*mb,41*mb),false);assert.equal(fitsImportBatch(0,0,51*mb),false);
+ assert.equal(fitsImportBatch(1,50*mb,50*mb),true);
+});
+test('saved external results never advertise stale or unreadable evidence',()=>{
+ const f={id:'f',present:true,index_state:'read',content_sha256:'abc',indexed_at:'now'};
+ const a={file_id:'f',content_sha256:'abc',result:{file_id:'f',indexed_at:'now',engine_version:'V68.16-content-features-2',recommended:true}};
+ assert.equal(validExternalResults([f],[a]).size,1);
+ for(const stale of [{...f,indexed_at:'later'},{...f,present:false},{...f,index_state:'unreadable'},{...f,content_sha256:'new'}])assert.equal(validExternalResults([stale],[a]).size,0);
+ assert.equal(validExternalResults([f],[{...a,result:{...a.result,engine_version:'old'}}]).size,0);
 });
