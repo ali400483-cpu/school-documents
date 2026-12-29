@@ -57,7 +57,8 @@ try{
  assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),0,'no files linked automatically');
  await page.evaluate(()=>window.matchMode='all');
  await page.getByRole('button',{name:'تحليل محتوى المجلدات'}).click();
- await page.locator('.bridge-source-title strong').first().waitFor();
+ await page.getByRole('status').filter({hasText:'3 مرشح، 0 مساند'}).waitFor();
+ await page.waitForFunction(()=>document.querySelectorAll('[data-kind=direct]').length===3);
  const choices=page.locator('.bridge-source-title input[type=checkbox]');
  assert.equal(await choices.count(),3,'identical content from two folders appears only once');
  await choices.nth(0).check();await choices.nth(1).check();
