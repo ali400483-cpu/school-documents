@@ -3,6 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'index.html'
       - 'external-evidence-v6816.mjs'
       - 'supabase/functions/sd-external-match-v6816/**'
       - 'tests/external-evidence*'

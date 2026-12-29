@@ -14,14 +14,23 @@ test('match content and verify actual locations plus validity cap',()=>{const p=
 test('partial read capped; unreadable excluded',()=>{const f={...good,index_state:'partial'};assert.equal(scoreResult(f,profile(e,f,1),model).score,74);assert.equal(profile(e,{index_state:'unreadable',pages:[]},1),null);});
 test('invalid model response never becomes score',()=>{const r=scoreResult(good,profile(e,good,1),{...model,dimensions:{...model.dimensions,indicator:99}});assert.equal(r.score,null);assert.equal(r.recommended,false);});
 
-test('Pilot UI is opt-in and management actions remain behind authorization',()=>{
+test('External folders stay visible on the normal URL for authorized school administration only',()=>{
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
- const m=html.match(/function sdExternalPilotEnabled\(\)\{([^\n]+)\}/);
- assert.ok(m,'pilot parameter function exists');
- const flag=new Function('location',m[1]);
- assert.equal(flag({search:''}),false);
- assert.equal(flag({search:'?external_evidence_pilot=1'}),true);
- assert.equal(flag({search:'?external_evidence_pilot=0'}),false);
- assert.ok(html.includes("if(editable&&sdExternalPilotEnabled())btn(tools,'إدارة المجلدات الخارجية"));
- assert.ok(html.includes("if(!sdExternalPilotEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;"));
+ const m=html.match(/function sdExternalFoldersEnabled\(\)\{([^\n]+)\}/);
+ assert.ok(m,'persistent folder access function exists');
+ const flag=new Function('user','editable','publicView','school','location',m[1]);
+ const user={id:'admin'}, ibn={id:'school-1',slug:'ibn-rushd-jazan'}, qodrat={id:'school-2',slug:'qodrat-national'}, future={id:'school-3',slug:'future-school'};
+ for(const school of [ibn,qodrat,future])for(const search of ['', '?utm_source=chatgpt.com','?external_evidence_pilot=0','?external_evidence_pilot=1']) assert.equal(flag(user,true,false,school,{search}),true,school.slug+' '+search);
+ for(const search of ['', '?external_evidence_pilot=1']) {
+  assert.equal(flag(null,true,false,ibn,{search}),false);
+  assert.equal(flag({...user,is_anonymous:true},true,false,ibn,{search}),false);
+  assert.equal(flag(user,false,false,ibn,{search}),false);
+  assert.equal(flag(user,true,true,ibn,{search}),false);
+  assert.equal(flag(user,true,false,null,{search}),false);
+  assert.equal(flag(user,true,false,{slug:'missing-id'},{search}),false);
+ }
+ assert.ok(html.includes("if(editable&&sdExternalFoldersEnabled())btn(tools,'إدارة المجلدات الخارجية"));
+ assert.ok(html.includes("if(sdExternalFoldersEnabled())entry('المجلدات الخارجية"));
+ assert.ok(html.includes("if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;"));
+ assert.ok(!html.includes("get('external_evidence_pilot')"),'URL is not an access dependency');
 });
