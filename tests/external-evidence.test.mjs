@@ -34,3 +34,22 @@ test('External folders stay visible on the normal URL for authorized school admi
  assert.ok(html.includes("if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;"));
  assert.ok(!html.includes("get('external_evidence_pilot')"),'URL is not an access dependency');
 });
+
+test('close is enabled again after opening, completed import, and failed operations', async()=>{
+ const source=fs.readFileSync(new URL('../external-evidence-v6816.mjs',import.meta.url),'utf8');
+ const workSource=source.match(/async function work\(fn\)\{[^\n]+\}/)?.[0];
+ assert.ok(workSource,'actual modal work handler exists');
+ const close={disabled:false,isConnected:true},normal={disabled:false,isConnected:true},originallyDisabled={disabled:true,isConnected:true};
+ const d={open:true,querySelectorAll:()=>[close,normal,originallyDisabled]};
+ const status={textContent:''},bar={},stop={};
+ const instantiate=new Function('d','close','status','bar','stop','pause','releaseOCR','let busy=false,stopRequested=false;'+workSource+';return work;');
+ const work=instantiate(d,close,status,bar,stop,async()=>{},async()=>{});
+ const assertIdle=()=>{assert.equal(close.disabled,false,'close restored');assert.equal(normal.disabled,false);assert.equal(originallyDisabled.disabled,true);};
+ await work(async()=>{assert.equal(close.disabled,true,'close is protected during work');assert.equal(normal.disabled,true);});
+ assertIdle();
+ await work(async()=>{status.textContent='انتهى الاستيراد';});
+ assertIdle();
+ await work(async()=>{throw Error('synthetic failure');});
+ assert.equal(status.textContent,'synthetic failure');
+ assertIdle();
+});

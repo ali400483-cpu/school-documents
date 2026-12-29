@@ -22,6 +22,7 @@ try{
  await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>window.ready);
+ const close=page.getByRole('button',{name:'إغلاق',exact:true});assert.equal(await close.isEnabled(),true,'close available after initial loading');
  const input=page.locator('input[webkitdirectory]').first(),add=page.getByRole('button',{name:'إضافة المجلد المحلي'});
  await input.setInputFiles(one);await add.click();
  await page.waitForFunction(()=>window.testTables.sd_external_files.length===2);
@@ -65,7 +66,7 @@ try{
  for(let i=0;i<122;i++)await fs.writeFile(path.join(many,i+'.txt'),'synthetic evidence '+i);
  await input.setInputFiles(many);await add.click();
  await page.waitForFunction(()=>window.testTables.sd_external_files.filter(f=>f.folder_id===window.testTables.sd_external_folders.find(f=>f.name==='many')?.id).length>=5);
- const progress=page.locator('progress');assert.equal(await progress.isVisible(),true);
+ const progress=page.locator('progress');assert.equal(await progress.isVisible(),true);assert.equal(await close.isEnabled(),false,'close protected while importing');
  assert.equal(await page.getByRole('status').evaluate(n=>!n.closest('.bridge-dialogbody')),true);
  await page.getByRole('button',{name:'إيقاف آمن بعد العملية الحالية'}).click();
  await page.getByRole('status').filter({hasText:'توقف الاستيراد بأمان'}).waitFor();
@@ -78,6 +79,12 @@ try{
  await page.waitForFunction(()=>{const f=window.testTables.sd_external_folders.find(f=>f.name==='many');return !!f.last_sync_at&&window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length===122;});
  assert.equal(await page.evaluate(()=>window.testTables.sd_external_folders.filter(f=>f.name==='many').length),1);
  await page.getByRole('status').filter({hasText:`، ${saved} دون تغيير`}).waitFor();
+ await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(x=>x.textContent==='إغلاق').disabled);
+ assert.equal(await close.isEnabled(),true,'close restored on desktop after successful resume');
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await close.isVisible(),true,'close visible on mobile');assert.equal(await close.isEnabled(),true,'close enabled on mobile');
+ await close.click();await page.locator('dialog[open]').waitFor({state:'detached'});
+ assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'closing preserves previously linked evidence');
  assert.deepEqual(errors,[]);
  console.log('PASS: large local folder (122 files), visible progress, safe pause, resume without duplicating saved files');
  console.log('PASS: upload 2 folders/4 files, subfolders, text indexing, deduplication, review, link 2+1 without closing, update and archive preserve 3 linked records; backend mocked.');
