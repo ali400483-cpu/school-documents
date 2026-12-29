@@ -17,7 +17,7 @@ const server=http.createServer(async (req,res)=>{try{const r=routes[req.url];if(
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
  const context=await browser.newContext();
  await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
@@ -32,6 +32,30 @@ try{
  assert.equal(await page.evaluate(()=>window.testTables.sd_external_folders.length),2);
  assert.ok(await page.evaluate(()=>window.testTables.sd_external_files.some(f=>f.relative_path==='sub/b.txt')));
  assert.ok(await page.evaluate(()=>window.testTables.sd_external_files.every(f=>f.index_state==='read'&&f.pages[0]?.text)));
+ // Verify the user's reported case: no empty-looking result and no manual list by default.
+ await page.evaluate(()=>window.matchMode='none');
+ await page.getByRole('button',{name:'تحليل محتوى المجلدات'}).click();
+ await page.getByText('لا توجد شواهد مرشحة أو مساندة وفق المؤشر.',{exact:false}).waitFor();
+ assert.equal(await page.locator('.bridge-sourcecard').count(),0,'rejected files hidden by default');
+ assert.match(await page.locator('.sd-external-summary').textContent(),/تم تحليل: 3/);
+ await page.evaluate(()=>window.matchMode='mixed');
+ await page.getByRole('button',{name:'تحليل محتوى المجلدات'}).click();
+ await page.locator('[data-kind=direct]').waitFor();
+ assert.equal(await page.locator('[data-kind=direct]').count(),1);
+ assert.equal(await page.locator('[data-kind=supporting]').count(),1);
+ assert.equal(await page.locator('[data-kind=excluded]').count(),0);
+ assert.equal(await page.locator('.bridge-source-title strong').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16),true);
+ assert.equal(await page.locator('.bridge-sourcecard .bridge-meta').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=14&&getComputedStyle(n).opacity==='1'),true);
+ await page.getByText('عرض الملفات الأخرى للمراجعة الاختيارية (1)',{exact:true}).click();
+ await page.locator('[data-kind=excluded]').waitFor();
+ await page.getByText('عرض الملفات الأخرى للمراجعة الاختيارية (1)',{exact:true}).click();
+ await page.locator('[data-kind=excluded]').waitFor({state:'detached'});
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('.sd-external-summary').isVisible(),true);
+ assert.equal(await page.locator('.bridge-source-title strong').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16),true);
+ await page.setViewportSize({width:1280,height:900});
+ assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),0,'no files linked automatically');
+ await page.evaluate(()=>window.matchMode='all');
  await page.getByRole('button',{name:'تحليل محتوى المجلدات'}).click();
  await page.locator('.bridge-source-title strong').first().waitFor();
  const choices=page.locator('.bridge-source-title input[type=checkbox]');

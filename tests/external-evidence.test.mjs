@@ -6,7 +6,7 @@ const code=fs.readFileSync(new URL('../supabase/functions/sd-external-match-v681
 const {profile,scoreResult}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const e={title:'تدعم المدرسة حصول المعلمين على الرخصة المهنية',details:'توفير مواد تدريبية للرخصة المهنية للمعلمين وتخصيص وقت ودورات تدريبية ونتائج متابعة'};
 const good={id:'b',index_state:'read',pages:[{label:'صفحة 2',text:'تم تنفيذ دورة تدريبية للرخصة المهنية للمعلمين. مواد تدريبية للرخصة المهنية، تخصيص وقت، متابعة نتائج وتوقيع المشاركين.'}]};
-const model={dimensions:{indicator:30,details:30,examples:20,practice:10,validity:10},reason:'صلة الرخصة المهنية وتدريب المعلمين',locations:[1],missing:[]};
+const model={kind:"direct",dimensions:{indicator:30,details:30,examples:20,practice:10,validity:10},reason:'صلة الرخصة المهنية وتدريب المعلمين',locations:[1],missing:[]};
 test('Drive URL allowlist',()=>{assert.equal(driveFolderId('https://drive.google.com/drive/folders/abcde1234567890?usp=sharing'),'abcde1234567890');assert.equal(driveFolderId('https://drive.google.com.evil.example/drive/folders/abcde1234567890'),null);assert.equal(driveFolderId('https://drive.google.com/drive/folders/a'),null);assert.equal(driveFolderId('http://drive.google.com/drive/folders/abcde1234567890'),null);});
 test('deduplicate across folders by actual file hash',()=>assert.equal(uniqueByHash([{content_sha256:'a'},{content_sha256:'b'},{content_sha256:'a'}]).length,2));
 test('reject unrelated document content despite topic of indicator',()=>assert.ok(profile(e,{...good,pages:[{label:'صفحة 1',text:'تم تنفيذ تدريب الطلاب لاختبارات نافس وتحليل نتائج الطلاب'}]},1).rejected));
@@ -52,4 +52,21 @@ test('close is enabled again after opening, completed import, and failed operati
  await work(async()=>{throw Error('synthetic failure');});
  assert.equal(status.textContent,'synthetic failure');
  assertIdle();
+});
+
+test('supporting evidence requires same-page match to a public reference example and valid location',()=>{
+ const e={title:'تنفذ المدرسة برامج وأنشطة توعوية للتعريف بدور الأسرة في دعم تعلم أبنائها',details:'تنظيم لقاءات توعوية دورية لأولياء الأمور، إعداد أدلة إرشادية مبسطة لأولياء الأمور، تدريب أولياء الأمور على أساليب التعامل مع صعوبات التعلم والمشكلات السلوكية'};
+ const file={id:'support',index_state:'partial',pages:[{label:'صفحة 4',text:'دليل لأولياء الأمور. إعداد أدلة إرشادية مبسطة لأولياء الأمور. دور الأسرة في دعم تعلم أبنائها. لقاءات توعوية دورية لأولياء الأمور.'}]};
+ const p=profile(e,file,1);assert.ok(p.evidence);assert.ok(p.referenceSupport);
+ const m={kind:'supporting',dimensions:{indicator:23,details:22,examples:10,practice:0,validity:3},reason:'مواد توعوية ذات صلة؛ تحتاج إثبات التنفيذ',locations:[1],missing:['توثيق التنفيذ']};
+ const r=scoreResult(file,p,m);assert.equal(r.recommended,false);assert.equal(r.supporting,true);assert.equal(r.score,55);
+ assert.equal(scoreResult(file,p,{...m,locations:[99]}).supporting,false);
+ assert.equal(scoreResult(file,p,{...m,kind:'unsuitable'}).supporting,false);
+ assert.equal(scoreResult(file,{...p,referenceSupport:false},m).supporting,false);
+ assert.equal(scoreResult(file,p,{...m,dimensions:{...m.dimensions,indicator:3}}).supporting,false);
+});
+test('private raw content never leaves the feature extractor; examples are public criterion terms only',()=>{
+ const file={...good,pages:[{label:'صفحة 2',text:good.pages[0].text+' PERSON_SECRET_12345 اسم خاص 999999999999'}]};
+ const p=profile(e,file,1),payload=JSON.stringify(p.evidence);
+ assert.ok(p.evidence);assert.ok(!payload.includes('PERSON_SECRET'));assert.ok(!payload.includes('999999999999'));
 });

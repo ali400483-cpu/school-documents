@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body><script type="module">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>.bridge-meta{font-size:10px;opacity:.5}.bridge-source-title{font-size:12px}.bridge-dialogbody{max-height:65vh;overflow:auto}.bridge-picker{width:min(780px,90vw)}button{font-size:12px}</style><body><script type="module">
 import {openExternalEvidence} from '/external-evidence-v6816.mjs';
 const tables={sd_external_folders:[],sd_external_files:[],sd_evidence:[]};
 const objects=new Map();let ix=0;
@@ -13,8 +13,8 @@ class Q{
  else if(this.action==='update'){res=this.rows.filter(x=>this.filters.every(f=>f(x)));res.forEach(x=>Object.assign(x,this.data));}else{res=this.rows.filter(x=>this.filters.every(f=>f(x)));if(this.rangeParams)res=res.slice(this.rangeParams[0],this.rangeParams[1]+1);}
  return Promise.resolve(ret(res)).then(resolve,reject);}catch(e){return Promise.reject(e).then(resolve,reject);}}
 }
-const db={from:t=>new Q(t),storage:{from:b=>({upload:async(k,v)=>{objects.set(b+'/'+k,v);return ret({path:k})},download:async(k)=>ret(objects.get(b+'/'+k)),remove:async(keys)=>{for(const k of keys)objects.delete(b+'/'+k);return ret([])},createSignedUrl:async()=>ret({signedUrl:'https://example.com/test'})})},functions:{invoke:async(n,{body})=>ret({success:true,results:body.file_ids.map(file_id=>({file_id,recommended:true,score:90,reason:'صلة واضحة بالمؤشر',dimensions:{indicator:30,details:25,examples:20,practice:10,validity:5},locations:['النص'],missing:[]}))})}};
-window.testTables=tables;window.linkEvents=[];
+const db={from:t=>new Q(t),storage:{from:b=>({upload:async(k,v)=>{objects.set(b+'/'+k,v);return ret({path:k})},download:async(k)=>ret(objects.get(b+'/'+k)),remove:async(keys)=>{for(const k of keys)objects.delete(b+'/'+k);return ret([])},createSignedUrl:async()=>ret({signedUrl:'https://example.com/test'})})},functions:{invoke:async(n,{body})=>ret({success:true,results:body.file_ids.map((file_id,i)=>({file_id,recommended:window.matchMode==="none"?false:window.matchMode==="mixed"?i===0:true,supporting:window.matchMode==="mixed"&&i===1,score:window.matchMode==="none"?25:window.matchMode==="mixed"?[90,53,15][i]:90,reason:'صلة واضحة بالمؤشر',dimensions:{indicator:30,details:25,examples:20,practice:10,validity:5},locations:['النص'],missing:[]}))})}};
+window.testTables=tables;window.linkEvents=[];window.matchMode="all";
 await openExternalEvidence({db,schoolId:'school-1',userId:'u1',element:{id:'e1',title:'التطوع'},afterLink:async n=>window.linkEvents.push(n)});
 window.ready=true;
 </script></body></html>
