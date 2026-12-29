@@ -121,7 +121,7 @@ try{
  await close.click();await page.locator('dialog[open]').waitFor({state:'detached'});
  assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'closing preserves previously linked evidence');
  // Exercise the actual source hub code with controlled metadata and indexed files.
- const html=await fs.readFile(path.join(repo,'index.html'),'utf8');const hubSource=html.slice(html.indexOf('function sdAllSourcesDialog('),html.indexOf('async function sdManualDialog('));
+ const html=await fs.readFile(path.join(repo,'index.html'),'utf8');const helpers=html.slice(html.indexOf('function sdConfirmedEthicsMatch('),html.indexOf('async function tamkeenPicker('));const hubSource=helpers+html.slice(html.indexOf('function sdAllSourcesDialog('),html.indexOf('async function sdManualDialog('));
  await page.evaluate(source=>{
   const factory=new Function(source+`
   function node(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;parent?.append(n);return n;}
@@ -150,6 +150,73 @@ try{
  assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'the source overview never approves automatically');
  await hub.getByRole('button',{name:'إنهاء',exact:true}).click();
  assert.deepEqual(errors,[]);
+ // Regression: saved Tamkeen live match must remain visible even with no AI result,
+ // and a different element, invalid report or inaccessible report must not be advertised.
+ const pickerSource=html.slice(html.indexOf('async function tamkeenPicker('),html.indexOf('function bridgeDialog('));
+ await page.evaluate(source=>{
+  const factory=new Function(source+`
+  function node(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;parent?.append(n);return n;}
+  function btn(parent,text,action){const n=node('button',text,parent);n.type='button';n.onclick=action;return n;}
+  const user={id:'u1'},editable=true,publicView=false,school={id:'school-1',slug:'sample'},sdEvidenceSnapshot=null;
+  const element={id:'ethics-1',title:'تنشر المدرسة قواعد السلوك الوظيفي وأخلاقيات مهنة التعليم',details:'ورش عمل دورية ومتابعة الإقرارات',standard_id:'s1'};
+  const report={scope:'admin',cycle:'first-cycle',live_source:true,total_teachers:5,completed:2,in_progress:1,remaining:3,not_started:2,completion_rate:40,generated_at:'2026-01-01T00:00:00Z'};
+  const match={element_id:element.id,source_id:'ethics-source',match_type:'direct',evidence_kind:'supporting',can_nominate:true,match_reason:'مطابقة معتمدة للعنصر',source:{source_id:'ethics-source',source_type:'ethics_report',title:'تقرير ميثاق أخلاقيات مهنة التعليم',report}};
+  let sdEvidenceReturn,sdEvidenceHub,cache=null;const state=window.ethicsTest={links:[],nominateCalls:0,approveCalls:0,failAI:false,failLive:false};
+  const ret=data=>({data,error:null});
+  const db={rpc:async (name,args)=>{
+   if(args.p_sd_school_id!=='school-1')throw Error('wrong school');
+   if(name==='sd_tamkeen_element_matches_v685'){if(state.failLive)return {error:{message:'unavailable'}};return ret([match,{...match,element_id:'other'},{...match,source_id:'bad',source:{...match.source,source_id:'bad',report:{...report,scope:'teacher'}}}]);}
+   if(name==='sd_tamkeen_live_links_v685')return ret(state.links);
+   if(name==='sd_tamkeen_dashboard_v684')return ret({can_approve:true,sources:[],links:[]});
+   if(name==='sd_tamkeen_element_details_v684')return ret({...element,element_id:element.id});
+   if(name==='sd_tamkeen_nominate_live_v685'){state.nominateCalls++;if(args.p_element_id!==element.id||args.p_source_id!==match.source_id)throw Error('wrong target');if(!state.links.length)state.links.push({id:'link-1',source_id:match.source_id,source_type:'ethics_report',status:'pending'});return ret({success:true});}
+   if(name==='sd_tamkeen_review_snapshot_v685'){state.approveCalls++;if(args.p_link_id!=='link-1')throw Error('wrong link');state.links[0].status='approved';state.links[0].approved_snapshot=report;return ret({success:true});}
+   throw Error('unexpected RPC '+name);
+  }};
+  function check(r){if(r.error)throw Error(r.error.message);return r.data;}
+  function sdActiveEvidenceHub(e,id){return sdEvidenceHub?.dialog.open?sdEvidenceHub:null;}
+  function sdAIPeek(){return cache;}
+  async function sdAIRequest(){if(state.failAI)throw Error('AI offline');return cache={recommendations:[{source_kind:'plan',source_key:'plan-1'}],manual_count:1};}
+  function sdAIStatusText(){return 'تم تحليل المصادر الوصفية فقط';}
+  function sdAIMatch(){return {level:0,gate:{allowed:false},ai:false};}
+  async function bridgeLoad(){return {allowed:true,sources:[]};}
+  function bridgeCandidates(){return [{level:2}];}
+  function sdManualReference(){return {links:1};}
+  function sdExternalFoldersEnabled(){return false;}
+  function sdRestoreEvidence(){} function $(){return null;} function edit(){} function bridgeDialog(){} function sdManualDialog(){}
+  function sdSourceBackLabel(){return 'رجوع للمصادر';} async function sdRefreshEvidence(e,id,msg){sdEvidenceHub?.notice(msg);}
+  window.openEthics=()=>sdAllSourcesDialog(element,{allowed:true,sources:[]},school.id,{title:'السلوك الوظيفي'});
+  window.openEthics();`);
+  factory();
+ },hubSource+pickerSource);
+ const ethicsHub=page.getByRole('dialog',{name:'اختيار شواهد من جميع المصادر'});
+ await ethicsHub.getByText('1 تقرير حي مطابق — شاهد مساند للمراجعة',{exact:true}).waitFor();
+ assert.equal(await ethicsHub.locator('[data-live-report=ethics]').count(),1);
+ await ethicsHub.getByText('40%',{exact:true}).waitFor();
+ await ethicsHub.getByText('1 مرشح وصفي للمراجعة',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.ethicsTest.nominateCalls),0);
+ const tamkeen=ethicsHub.locator('section').filter({has:page.getByRole('heading',{name:'تمكين معلم',exact:true})});
+ await tamkeen.getByRole('button',{name:'اختيار الشواهد'}).click();
+ const livePicker=page.locator('dialog[open]').filter({has:page.getByRole('heading',{name:'شواهد تمكين الإلكترونية'})});
+ await livePicker.getByText('نسبة الاستكمال: 40%',{exact:true}).waitFor();
+ await livePicker.getByRole('button',{name:'اعتماد وربط التقرير بالشواهد',exact:true}).click();
+ await ethicsHub.getByText('تم اعتماد تقرير السلوك الوظيفي وربطه بالشواهد وحفظ إحصاءات وقت الاعتماد.',{exact:true}).waitFor();
+ const savedLive=await page.evaluate(()=>window.ethicsTest);assert.equal(savedLive.nominateCalls,1);assert.equal(savedLive.approveCalls,1);assert.equal(savedLive.links[0].approved_snapshot.completion_rate,40);
+ await tamkeen.getByRole('button',{name:'اختيار الشواهد'}).click();
+ await livePicker.getByText('إحصاءات التقرير المحفوظة وقت الاعتماد',{exact:true}).waitFor();
+ assert.equal(await livePicker.getByRole('button',{name:'اعتماد وربط التقرير بالشواهد',exact:true}).count(),0,'no duplicate approval');
+ await livePicker.getByRole('button',{name:'رجوع للمصادر',exact:true}).click();
+ await ethicsHub.getByRole('button',{name:'إنهاء',exact:true}).click();
+ await page.evaluate(()=>{window.ethicsTest.failAI=true;window.openEthics();});
+ await ethicsHub.getByText('1 تقرير حي مطابق — شاهد مساند للمراجعة',{exact:true}).waitFor();
+ await ethicsHub.getByText('تعذر تحليل الخطة وتمكين الآن؛ يمكن متابعة المصادر الأخرى.',{exact:true}).waitFor();
+ await ethicsHub.getByRole('button',{name:'إنهاء',exact:true}).click();
+ await page.evaluate(()=>{window.ethicsTest.failLive=true;window.openEthics();});
+ await ethicsHub.getByText('تعذر التحقق من التقرير الحي الآن؛ يمكن إعادة المحاولة دون التأثير على بقية المصادر.',{exact:true}).waitFor();
+ assert.equal(await ethicsHub.locator('[data-live-report=ethics]').count(),0);
+ await ethicsHub.getByRole('button',{name:'إنهاء',exact:true}).click();
+ assert.deepEqual(errors,[]);
+ console.log('PASS: saved ethics match and report visible without AI recommendation; verified approve/link/snapshot, no automatic or duplicate approval, scoped filtering and independent errors.');
  console.log('PASS: actual hub auto-analysis identifies sources by real metadata/cached content results, without automatic approval.');
  assert.deepEqual(errors,[]);
  console.log('PASS: large local folder (122 files), visible progress, safe pause, resume without duplicating saved files');
