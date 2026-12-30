@@ -212,3 +212,17 @@ test('V70.6 missing or denied approved snapshot never triggers storage upload',a
  const db={rpc:async()=>({error:{message:'Access denied'}}),storage:{from(){throw Error('upload must not run');}}};
  await assert.rejects(()=>archiveApprovedEvidence({db,schoolId,linkId,source}),/Access denied/);
 });
+
+test('V70.7 direct teacher proof is explicit, bounded, private and frozen at approval',()=>{
+ const live={...source.report,teacher_forwarded_count:3,practice_sample:{...practiceSample,origin:'teacher_account'}};
+ const snap={...source.report,teacher_forwarded_count:1,practice_sample:{...practiceSample,origin:'teacher_account'}};
+ const report=buildLiveEvidenceReport({...input,source:{...source,report:live},link:{status:'approved',approved_snapshot:snap}});
+ assert.equal(report.teacherForwardedCount,3);assert.equal(report.snapshotTeacherForwardedCount,1);
+ assert.equal(report.practiceSample.origin,'teacher_account');assert.doesNotMatch(JSON.stringify(report),/PRIVATE_ID|PRIVATE_NOTE/);
+ const a=executiveFixture(),b=executiveFixture();renderAchievementReport(a.doc,a.root,report);renderAchievementReport(b.doc,b.root,report,{archived:true});
+ assert.match(allText(a.root),/المعلمون الذين أرسلوا شاهد الممارسة مباشرة: 3/);assert.match(allText(b.root),/المعلمون الذين أرسلوا شاهد الممارسة مباشرة: 1/);
+ for(const raw of [{...live,scope:'teacher'},{...live,teacher_forwarded_count:100},{...live,teacher_forwarded_count:2.5},{...live,teacher_forwarded_count:undefined}]){
+  const x=buildLiveEvidenceReport({...input,source:{...source,report:raw}});
+  assert.equal(x.teacherForwardedCount,null);assert.notEqual(x.practiceSample?.origin,'teacher_account');
+ }
+});
