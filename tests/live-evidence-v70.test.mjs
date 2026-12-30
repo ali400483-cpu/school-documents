@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup,verifiedCharterLink,renderAchievementReport,verifiedPracticeSample} from '../live-evidence-v70.mjs';
+import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup,verifiedCharterLink,renderAchievementReport,verifiedPracticeSample,buildRasterPdf,archiveApprovedEvidence} from '../live-evidence-v70.mjs';
 
 const source={source_type:'ethics_report',title:'السلوك الوظيفي',description:'الإقرارات الموثقة',report:{scope:'admin',cycle:'first-cycle',total_teachers:45,completed:19,in_progress:3,remaining:26,not_started:23,completion_rate:42.22,generated_at:'2026-12-30T05:00:00Z'}};
 const input={source,match:{match_reason:'ارتباط بالإقرارات',missing_requirements:'استكمال الإقرارات'},element:{title:'مثال تعليمي'},schoolName:'مدرسة اختبار',readAt:'2026-12-30'};
@@ -190,4 +190,25 @@ test('V70.5 ministry reference is distinct from source route and only added to a
  const b=executiveFixture();renderAchievementReport(b.doc,b.root,saved,{archived:true});assert.match(allText(b.root),/المرجع الرسمي/);
  const unsafe=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report,official_charter_reference:{...ref,url:'https://example.invalid/'}}}});
  assert.equal(unsafe.snapshotOfficialReference,null);
+});
+
+test('V70.6 direct PDF binary has A4 page tree and xref',async()=>{
+ const pdf=buildRasterPdf([{jpeg:Uint8Array.of(255,216,255,217),width:1240,height:1754}]);
+ const bytes=new Uint8Array(await pdf.arrayBuffer()),ascii=new TextDecoder().decode(bytes);
+ assert.equal(pdf.type,'application/pdf');assert.match(ascii,/^%PDF-1.4/);assert.match(ascii,/\/MediaBox \[0 0 595.28 841.89\]/);assert.match(ascii,/\/Count 1/);assert.match(ascii,/startxref/);
+ const start=Number(ascii.match(/startxref\n(\d+)/)[1]);assert.equal(new TextDecoder().decode(bytes.slice(start,start+4)),'xref');
+ assert.throws(()=>buildRasterPdf([]),/عدد صفحات/);
+});
+test('V70.6 archive uses fresh approved snapshot and avoids another upload for existing file',async()=>{
+ const schoolId='00000000-0000-0000-0000-000000000001',linkId='00000000-0000-0000-0000-000000000301',ref='1'.repeat(32),id='00000000-0000-0000-0000-000000000501';
+ const calls=[];let path=null;
+ const db={rpc:async(name,args)=>{calls.push([name,args]);if(name==='sd_tamkeen_pdf_state_v706')return {data:{snapshot_ref:ref,approved_snapshot:{...source.report,completed:10,completion_rate:22.22},file_path:path}};if(name==='sd_tamkeen_pdf_register_v706'){path=args.p_file_path;return {data:{success:true,file_path:path,existing:false}};}throw Error(name);},storage:{from(bucket){assert.equal(bucket,'sd-live-evidence-pdf');return {upload:async(p,pdf,opts)=>{calls.push(['upload',p]);assert.equal(opts.upsert,false);return {data:{}};}}}}};
+ const args={db,schoolId,linkId,source,element:input.element,schoolName:input.schoolName,makeId:()=>id,makePdf:async(report)=>{assert.equal(report.snapshot.completed,10);assert.equal(report.metrics.completed,19);return new Blob(['fixture PDF'],{type:'application/pdf'});}};
+ const saved=await archiveApprovedEvidence(args);assert.equal(saved.filePath,schoolId+'/'+linkId+'/'+ref+'/'+id+'.pdf');assert.equal(saved.existing,false);
+ const again=await archiveApprovedEvidence(args);assert.equal(again.existing,true);assert.equal(calls.filter(x=>x[0]==='upload').length,1);
+});
+test('V70.6 missing or denied approved snapshot never triggers storage upload',async()=>{
+ const schoolId='00000000-0000-0000-0000-000000000001',linkId='00000000-0000-0000-0000-000000000301';
+ const db={rpc:async()=>({error:{message:'Access denied'}}),storage:{from(){throw Error('upload must not run');}}};
+ await assert.rejects(()=>archiveApprovedEvidence({db,schoolId,linkId,source}),/Access denied/);
 });
