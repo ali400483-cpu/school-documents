@@ -102,6 +102,10 @@ BEGIN
         'submitted',v_admin_submitted,'draft',v_admin_draft,
         'not_started',v_total-v_admin_submitted-v_admin_draft
     )) ELSE '{}'::jsonb END
+    || jsonb_build_object('official_charter_reference',jsonb_build_object(
+        'url','https://www.moe.gov.sa/media/uploads/d3/d36cf3cc192042786adf084658028366a5e663150a4b9adf9ac45bebd8de5308.pdf',
+        'decision_date','1447/2/3هـ'
+    ))
     || CASE WHEN v_role='admin' AND v_practice_complete THEN jsonb_build_object('practice_sample',jsonb_build_object(
         'schema_version',1,'kind','redacted_completed_acknowledgement','cycle',p_cycle_key,
         'read_domains',8,'answered_items',64,'acknowledgement_recorded',true,'submission_recorded',true
