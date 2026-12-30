@@ -61,6 +61,12 @@ INSERT INTO public.t360_ethics_reviews_v1 VALUES
  ('00000000-0000-0000-0000-000000000102','first-cycle','00000000-0000-0000-0000-000000000221','self','submitted',now(),now()),
  ('00000000-0000-0000-0000-000000000102','first-cycle','00000000-0000-0000-0000-000000000221','admin','submitted',null,now());
 
+-- Supply strictly synthetic full records for the V70.5 anonymous proof.
+ALTER TABLE public.t360_ethics_reviews_v1 ADD COLUMN read_domains jsonb DEFAULT '[]', ADD COLUMN scores jsonb DEFAULT '{}', ADD COLUMN notes jsonb DEFAULT '{}';
+UPDATE public.t360_ethics_reviews_v1 SET read_domains='[1,2,3,4,5,6,7,8]', scores=(SELECT jsonb_object_agg(i::text,'5'::text) FROM generate_series(1,64) i), notes='{"private":"DO_NOT_EXPORT"}'
+WHERE school_id='00000000-0000-0000-0000-000000000101' AND cycle_key='first-cycle' AND review_kind='self' AND status='submitted';
+\ir ../database/v70.5-ethics-practice-sample.review.sql
+
 -- These URLs are synthetic fixture configuration only, never production activation.
 INSERT INTO public.sd_tamkeen_live_sources_v685(id,sd_school_id,source_type,source_key,title,description,keywords,is_active,official_report_url,official_report_url_verified_at) VALUES
  ('00000000-0000-0000-0000-000000000301','00000000-0000-0000-0000-000000000001','ethics_report','first-cycle','Fixture A','',ARRAY[]::text[],true,'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics',now()),
@@ -84,22 +90,26 @@ DO $$DECLARE a jsonb; sources jsonb; row_a jsonb; unverified jsonb; s constant u
  IF (a->>'total_teachers')::int IS DISTINCT FROM 3 OR (a->>'completed')::int IS DISTINCT FROM 1 OR (a->>'in_progress')::int IS DISTINCT FROM 1 OR (a->>'remaining')::int IS DISTINCT FROM 2 OR (a->>'not_started')::int IS DISTINCT FROM 1 OR (a->>'completion_rate')::numeric IS DISTINCT FROM 33.33 THEN RAISE EXCEPTION 'Original metrics changed: %',a; END IF;
  IF a->'admin_followup' IS DISTINCT FROM '{"submitted":1,"draft":1,"not_started":1}'::jsonb THEN RAISE EXCEPTION 'Admin counts incorrect: %',a; END IF;
  IF NOT (a ? 'generated_at') OR a->>'scope' IS DISTINCT FROM 'admin' THEN RAISE EXCEPTION 'Original fields missing'; END IF;
+ IF a->'practice_sample' IS DISTINCT FROM '{"schema_version":1,"kind":"redacted_completed_acknowledgement","cycle":"first-cycle","read_domains":8,"answered_items":64,"acknowledgement_recorded":true,"submission_recorded":true}'::jsonb THEN RAISE EXCEPTION 'Missing or unexpected anonymous practice sample'; END IF;
+ IF a::text LIKE '%DO_NOT_EXPORT%' OR a->'practice_sample' ? 'teacher_id' OR a->'practice_sample' ? 'scores' THEN RAISE EXCEPTION 'Private record details leaked'; END IF;
+ IF public.sd_tamkeen_ethics_report_v685(s,'second-cycle') ? 'practice_sample' THEN RAISE EXCEPTION 'Incomplete fixture example leaked'; END IF;
  sources:=public.sd_tamkeen_sources_v685(s);
  IF jsonb_array_length(sources) IS DISTINCT FROM 3 OR sources->0->>'source_type' IS DISTINCT FROM 'existing_fixture' THEN RAISE EXCEPTION 'Existing or school-specific sources changed'; END IF;
  SELECT value INTO row_a FROM jsonb_array_elements(sources) WHERE value->>'source_id'='00000000-0000-0000-0000-000000000301';
  SELECT value INTO unverified FROM jsonb_array_elements(sources) WHERE value->>'source_id'='00000000-0000-0000-0000-000000000302';
  IF row_a->>'report_url' IS DISTINCT FROM 'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics' OR row_a->>'report_link_verified_at' IS NULL OR unverified->>'report_url' IS NOT NULL THEN RAISE EXCEPTION 'Verified/unverified links incorrect'; END IF;
  IF EXISTS(SELECT 1 FROM jsonb_array_elements(sources) WHERE value->>'source_id'='00000000-0000-0000-0000-000000000303') THEN RAISE EXCEPTION 'Other school source leaked'; END IF;
+ IF row_a->'report'->'practice_sample' IS DISTINCT FROM a->'practice_sample' THEN RAISE EXCEPTION 'Source payload lost practice sample'; END IF;
  -- Administrator without school membership cannot read another school.
  BEGIN PERFORM public.sd_tamkeen_ethics_report_v685('00000000-0000-0000-0000-000000000002'); RAISE EXCEPTION 'Wrong school allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
  BEGIN PERFORM public.sd_tamkeen_sources_v685('00000000-0000-0000-0000-000000000002'); RAISE EXCEPTION 'Wrong school source allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
  -- Teacher's self scope must remain private and have no administrator records or metrics.
  PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000211',true);
  a:=public.sd_tamkeen_ethics_report_v685(s);
- IF (a->>'total_teachers')::int IS DISTINCT FROM 1 OR (a->>'completed')::int IS DISTINCT FROM 1 OR a ? 'admin_followup' OR a->>'scope' IS DISTINCT FROM 'teacher' THEN RAISE EXCEPTION 'Teacher access leaked or changed: %',a; END IF;
+ IF (a->>'total_teachers')::int IS DISTINCT FROM 1 OR (a->>'completed')::int IS DISTINCT FROM 1 OR a ? 'admin_followup' OR a ? 'practice_sample' OR a->>'scope' IS DISTINCT FROM 'teacher' THEN RAISE EXCEPTION 'Teacher access leaked or changed: %',a; END IF;
  PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000212',true);
  a:=public.sd_tamkeen_ethics_report_v685(s);
- IF (a->>'in_progress')::int IS DISTINCT FROM 1 OR (a->>'completed')::int IS DISTINCT FROM 0 OR a ? 'admin_followup' THEN RAISE EXCEPTION 'Teacher draft scope changed'; END IF;
+ IF (a->>'in_progress')::int IS DISTINCT FROM 1 OR (a->>'completed')::int IS DISTINCT FROM 0 OR a ? 'admin_followup' OR a ? 'practice_sample' THEN RAISE EXCEPTION 'Teacher draft scope changed'; END IF;
  PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000299',true);
  BEGIN PERFORM public.sd_tamkeen_ethics_report_v685(s); RAISE EXCEPTION 'Unmanaged administrator allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
  PERFORM set_config('fixture.uid','',true);
@@ -121,7 +131,7 @@ SET LOCAL ROLE authenticated;
 DO $$DECLARE a jsonb; old_sources jsonb; s constant uuid:='00000000-0000-0000-0000-000000000001';BEGIN
  PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000201',true);
  a:=public.sd_tamkeen_ethics_report_v685(s);
- IF (a->>'total_teachers')::int IS DISTINCT FROM 3 OR (a->>'completed')::int IS DISTINCT FROM 1 OR a ? 'admin_followup' THEN RAISE EXCEPTION 'Rollback did not restore baseline report'; END IF;
+ IF (a->>'total_teachers')::int IS DISTINCT FROM 3 OR (a->>'completed')::int IS DISTINCT FROM 1 OR a ? 'admin_followup' OR a ? 'practice_sample' THEN RAISE EXCEPTION 'Rollback did not restore baseline report'; END IF;
  old_sources:=public.sd_tamkeen_sources_v685(s);
  IF jsonb_array_length(old_sources) IS DISTINCT FROM 3 OR EXISTS(SELECT 1 FROM jsonb_array_elements(old_sources) WHERE value ? 'report_url') THEN RAISE EXCEPTION 'Rollback did not restore baseline source behavior'; END IF;
 END$$;
