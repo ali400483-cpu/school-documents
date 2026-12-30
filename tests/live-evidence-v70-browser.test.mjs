@@ -18,7 +18,7 @@ test('report renders on desktop and mobile, opens print preview with live and ar
  await page.goto(`http://127.0.0.1:${server.address().port}/tests/live-evidence-v70-fixture.html`);
  const report=page.locator('.v70-report');await report.waitFor();assert.match(await report.innerText(),/42\.22%/);assert.match(await report.innerText(),/22\.22%/);assert.match(await report.innerText(),/لم يزوّد المصدر/);assert.match(await report.innerText(),/تقرير المتابعة الإدارية/);assert.match(await report.innerText(),/لا تُنقل درجات/);
  await page.setViewportSize({width:375,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no mobile horizontal scroll');
- const popupPromise=page.waitForEvent('popup');await page.getByRole('button',{name:'طباعة / حفظ PDF'}).click();const popup=await popupPromise;await popup.getByRole('heading',{name:'تقرير السلوك الوظيفي'}).waitFor();assert.match(await popup.locator('main').innerText(),/42\.22%/);assert.match(await popup.locator('main').innerText(),/22\.22%/);assert.equal(await popup.evaluate(()=>window.opener),null);assert.deepEqual(errors,[]);
+ const popupPromise=page.waitForEvent('popup');await page.getByRole('button',{name:'طباعة التفاصيل الداخلية'}).click();const popup=await popupPromise;await popup.getByRole('heading',{name:'تقرير السلوك الوظيفي'}).waitFor();assert.match(await popup.locator('main').innerText(),/42\.22%/);assert.match(await popup.locator('main').innerText(),/22\.22%/);assert.equal(await popup.evaluate(()=>window.opener),null);assert.deepEqual(errors,[]);
  await popup.emulateMedia({media:'print'});
  assert.equal(await popup.getByRole('button',{name:'طباعة / حفظ PDF'}).isVisible(),false);
  const context=popup.locator('.v70-context'),metrics=popup.locator('.v70-metrics').first();
@@ -26,6 +26,16 @@ test('report renders on desktop and mobile, opens print preview with live and ar
  assert.equal(await metrics.evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),3);
  const pdf=await popup.pdf({preferCSSPageSize:true,printBackground:true});
  assert.equal(pdf.subarray(0,5).toString(),'%PDF-');assert.ok(pdf.length>1000);
+ async function executivePopup(label,percentage,excluded){
+  const wait=page.waitForEvent('popup');await page.getByRole('button',{name:label,exact:true}).click();const p=await wait;
+  await p.locator('.v70-executive').waitFor();const text=await p.locator('main').innerText();
+  assert.ok(text.includes(percentage));assert.ok(!text.includes(excluded));assert.doesNotMatch(text,/صلة الشاهد بالعنصر|متطلبات الاستكمال|لم يزوّد المصدر|لا تتوافر نسخة اعتماد/);
+  await p.emulateMedia({media:'print'});const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+  await p.close();
+ }
+ await popup.close();
+ await executivePopup('تقرير الإنجاز / حفظ PDF','42.22%','22.22%');
+ await executivePopup('تقرير الإنجاز وقت الاعتماد','22.22%','42.22%');
  await page.evaluate(async()=>{const {buildLiveEvidenceReport,mountLiveEvidenceReport}=await import('/live-evidence-v70.mjs');const host=document.createElement('section');document.body.append(host);mountLiveEvidenceReport(host,buildLiveEvidenceReport({source:{source_type:'ethics_report',title:'شاهد برابط موثق',report_url:'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics',report_link_verified_at:'2026-12-30T05:00:00Z'}}),{expanded:true});});
  const verified=page.getByRole('link',{name:'فتح التقرير الأصلي في تمكين'});assert.equal(await verified.getAttribute('href'),'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics');assert.equal(await verified.getAttribute('rel'),'noopener noreferrer');
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
