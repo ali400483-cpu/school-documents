@@ -9,6 +9,8 @@ on:
       - 'tests/v70.1-ethics-report-synthetic.sql'
       - 'database/v70.1-ethics-report-details.review.sql'
       - 'database/v70.5-ethics-practice-sample.review.sql'
+      - 'database/v70.6-private-pdf-archives.review.sql'
+      - 'tests/v70.6-pdf-archives-synthetic.sql'
       - 'database/v70.2-verified-source-links.review.sql'
       - 'database/v70.2-preflight.review.sql'
       - 'database/v70.2-rollback.review.sql'
@@ -59,3 +61,4 @@ jobs:
         run: |
           if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
           psql -h localhost -p 5432 -U postgres -d fixture_v70 -v ON_ERROR_STOP=1 -f tests/v70.1-ethics-report-synthetic.sql
+          psql -h localhost -p 5432 -U postgres -d fixture_v70 -v ON_ERROR_STOP=1 -f tests/v70.6-pdf-archives-synthetic.sql
