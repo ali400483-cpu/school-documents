@@ -8,6 +8,7 @@ on:
       - 'tests/live-evidence-v70*'
       - 'tests/v70.1-ethics-report-synthetic.sql'
       - 'database/v70.1-ethics-report-details.review.sql'
+      - 'database/v70.5-ethics-practice-sample.review.sql'
       - 'database/v70.2-verified-source-links.review.sql'
       - 'database/v70.2-preflight.review.sql'
       - 'database/v70.2-rollback.review.sql'
