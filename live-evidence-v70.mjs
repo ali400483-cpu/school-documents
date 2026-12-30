@@ -242,3 +242,107 @@ export function mountLiveEvidenceReport(parent,report,{onError,expanded=false,on
   printButton('طباعة التفاصيل الداخلية','full');
   return root;
 }
+
+/* V70.6: generate private A4 PDF bytes from the already-approved snapshot.
+   Native print is retained for selectable text; this direct archive is rasterized for Arabic fidelity.
+   The approved JSON remains authoritative; this PDF is a presentation derivative. */
+export function buildRasterPdf(pages){
+  if(!Array.isArray(pages)||!pages.length||pages.length>6)throw Error('عدد صفحات التقرير غير صالح.');
+  const encoder=new TextEncoder(), chunks=[], offsets=[0];let size=0;
+  const add=v=>{const b=typeof v==='string'?encoder.encode(v):v;chunks.push(b);size+=b.byteLength;};
+  const object=(id,parts)=>{offsets[id]=size;add(id+' 0 obj\n');for(const part of parts)add(part);add('\nendobj\n');};
+  add('%PDF-1.4\n');
+  object(1,['<< /Type /Catalog /Pages 2 0 R >>']);
+  object(2,['<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>']);
+  pages.forEach((p,i)=>{
+    if(!(p.jpeg instanceof Uint8Array)||p.jpeg[0]!==255||p.jpeg[1]!==216||p.width!==1240||p.height!==1754)throw Error('صورة صفحة التقرير غير صالحة.');
+    const page=3+i*3,image=page+1,stream=page+2;
+    const paint='q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n';
+    const rect=Array.isArray(p.linkRect)&&p.linkRect.length===4&&p.linkRect.every(Number.isFinite)?p.linkRect.map(n=>n.toFixed(2)).join(' '):null;
+    const annotation=rect?' /Annots [<< /Type /Annot /Subtype /Link /Rect ['+rect+'] /Border [0 0 0] /A << /S /URI /URI ('+charterReference.url+') >> >>]':'';
+    object(page,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+image+' 0 R >> >> /Contents '+stream+' 0 R'+annotation+' >>']);
+    object(image,['<< /Type /XObject /Subtype /Image /Width 1240 /Height 1754 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.jpeg.length+' >>\nstream\n',p.jpeg,'\nendstream']);
+    object(stream,['<< /Length '+encoder.encode(paint).length+' >>\nstream\n'+paint+'endstream']);
+  });
+  const start=size;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+  for(let i=1;i<offsets.length;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+  add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+  return new Blob(chunks,{type:'application/pdf'});
+}
+
+export async function generateApprovedEvidencePdf(report,doc=document){
+  if(!report?.approved||!report.snapshot)throw Error('يجب اعتماد الشاهد أولًا.');
+  const pages=[], W=1240,H=1754,M=84,inner=W-2*M;
+  const green='#185849',dark='#183d34',light='#eef5f0',muted='#52665d';
+  const make=()=>{const canvas=doc.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');if(!ctx)throw Error('تعذر إنشاء صفحة التقرير.');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.direction='rtl';ctx.textBaseline='top';return {canvas,ctx,y:M};};
+  const text=(p,value,{size=28,bold=false,color=dark,center=false,width=inner,x=W-M}={})=>{
+    const str=String(value??'');if(str.length>1500)throw Error('النص طويل جدًا لتنسيق الملف المباشر.');
+    const c=p.ctx;c.font=(bold?'700 ':'400 ')+size+'px Arial, sans-serif';c.fillStyle=color;c.textAlign=center?'center':'right';c.direction='rtl';
+    let lines=[],line='';
+    for(const word of str.split(/\s+/)){if(!word)continue;const next=line?line+' '+word:word;if(c.measureText(next).width>width&&line){lines.push(line);line=word;}else line=next;if(c.measureText(line).width>width)throw Error('يتعذر تنسيق نص التقرير دون اقتطاع.');}if(line)lines.push(line);
+    for(const l of lines){if(p.y+size*1.45>H-M)throw Error('لا تتسع بيانات التقرير للقالب المباشر؛ استخدم الطباعة.');c.fillText(l,center?W/2:x,p.y);p.y+=size*1.45;}
+    p.y+=7;
+  };
+  const line=p=>{p.ctx.strokeStyle='#dce8e1';p.ctx.lineWidth=2;p.ctx.beginPath();p.ctx.moveTo(M,p.y);p.ctx.lineTo(W-M,p.y);p.ctx.stroke();p.y+=24;};
+  const header=(p,label)=>{p.ctx.fillStyle=green;p.ctx.fillRect(M,p.y,inner,12);p.y+=28;text(p,report.schoolName,{size:31,bold:true,color:green});text(p,label,{size:39,bold:true});line(p);};
+  const facts=(p,rows,cols=3)=>{
+    const gap=16,cw=(inner-(cols-1)*gap)/cols,rh=126;
+    for(let n=0;n<rows.length;n+=cols){
+      if(p.y+rh>H-M)throw Error('لا تتسع إحصائيات الصفحة.');
+      for(let j=0;j<Math.min(cols,rows.length-n);j++){
+        const [label,value]=rows[n+j],x=W-M-(j+1)*cw-j*gap,c=p.ctx;
+        c.fillStyle=light;c.fillRect(x,p.y,cw,rh);
+        c.direction='rtl';c.textAlign='center';c.font='400 22px Arial,sans-serif';c.fillStyle=muted;if(c.measureText(label).width>cw-16) c.font='400 18px Arial,sans-serif';if(c.measureText(label).width>cw-16)throw Error('عنوان إحصائي طويل.');c.fillText(label,x+cw/2,p.y+19);
+        c.font='700 39px Arial,sans-serif';c.fillStyle=green;const v=String(value);if(c.measureText(v).width>cw-16)c.font='700 26px Arial,sans-serif';if(c.measureText(v).width>cw-16)throw Error('قيمة إحصائية طويلة.');c.fillText(v,x+cw/2,p.y+59);
+      }
+      p.y+=rh+gap;
+    }
+  };
+  const save=async p=>{const blob=await new Promise(resolve=>p.canvas.toBlob(resolve,'image/jpeg',0.94));if(!blob)throw Error('تعذر تجهيز صورة التقرير.');pages.push({jpeg:new Uint8Array(await blob.arrayBuffer()),width:W,height:H,linkRect:p.linkRect});};
+  const p=make(),m=report.snapshot;
+  header(p,report.title);text(p,'تقرير الإنجاز — نسخة الاعتماد',{size:30,bold:true,color:green});
+  if(report.snapshotCycle!==missing)text(p,'الدورة: '+(report.snapshotCycle==='first-cycle'?'الدورة الأولى':report.snapshotCycle),{size:24,color:muted});
+  if(report.approvedAt!==missing)text(p,'تاريخ الاعتماد: '+formatTimestamp(report.approvedAt),{size:24,color:muted});
+  if(report.snapshotGeneratedAt!==missing)text(p,'وقت بيانات المصدر: '+formatTimestamp(report.snapshotGeneratedAt),{size:24,color:muted});
+  text(p,'نسبة استكمال الإقرارات',{size:30,bold:true,center:true});
+  text(p,displayed(m.percentage,'%'),{size:68,bold:true,color:green,center:true});
+  facts(p,m.rows.filter(([label])=>label!=='نسبة الاستكمال'));
+  for(const issue of m.issues)text(p,issue,{size:25,color:'#76511b'});
+  if(report.snapshotAdmin){text(p,'الإنجاز في المتابعة الإدارية',{size:30,bold:true});facts(p,report.snapshotAdmin.rows);for(const issue of report.snapshotAdmin.issues)text(p,issue,{size:25,color:'#76511b'});}
+  line(p);text(p,'المصدر: تمكين معلم — بيانات محفوظة وقت الاعتماد',{size:23,color:muted});
+  if(report.snapshotOfficialReference){const top=p.y;text(p,'فتح المدونة الرسمية لوزارة التعليم (PDF) — '+report.snapshotOfficialReference.decisionDate,{size:23,color:green});p.linkRect=[M/W*595.28,(H-p.y)/H*841.89,(W-M)/W*595.28,(H-top)/H*841.89];}
+  await save(p);
+  if(report.snapshotPractice){const a=make(),v=report.snapshotPractice;header(a,'شاهد الممارسة الفعلية');text(a,'نموذج من سجل إقرار مكتمل محفوظ وقت الاعتماد',{size:30,bold:true,color:green});
+    facts(a,[['مجالات الاطلاع',v.readDomains+' / 8'],['بنود التقييم الذاتي',v.answeredItems+' / 64'],['الإقرار','تم الإقرار'],['الإرسال','تم الإرسال']],2);
+    text(a,'مستخرج مجهّل الهوية؛ لا يعرض اسم المعلم أو درجاته أو ملاحظاته، ولا يمثل توقيعًا إلكترونيًا مستقلًا.',{size:27,color:muted});await save(a);}
+  return buildRasterPdf(pages);
+}
+
+export async function archiveApprovedEvidence({db,schoolId,linkId,source,element,schoolName,makePdf=generateApprovedEvidencePdf,makeId=()=>crypto.randomUUID()}){
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ if(!uuid.test(schoolId)||!uuid.test(linkId))throw Error('معرف الشاهد أو المدرسة غير صالح.');
+ const args={p_sd_school_id:schoolId,p_link_id:linkId};
+ const check=r=>{if(r?.error)throw Error(r.error.message||'تعذر الاتصال بخدمة الأرشفة');return r?.data;};
+ const read=()=>db.rpc('sd_tamkeen_pdf_state_v706',args).then(check);
+ const state=await read();
+ if(!state?.approved_snapshot||!(/^[0-9a-f]{32}$/).test(state.snapshot_ref))throw Error('لا تتوافر نسخة اعتماد صالحة.');
+ const prefix=schoolId+'/'+linkId+'/'+state.snapshot_ref+'/';
+ const validPath=p=>typeof p==='string'&&p.startsWith(prefix)&&uuid.test(p.slice(prefix.length,-4))&&p.endsWith('.pdf');
+ if(state.file_path){if(!validPath(state.file_path))throw Error('مسار الملف المحفوظ غير صالح.');return {filePath:state.file_path,existing:true};}
+ const report=buildLiveEvidenceReport({source,element,schoolName,link:{status:'approved',approved_snapshot:state.approved_snapshot,reviewed_at:state.reviewed_at}});
+ const pdf=await makePdf(report);
+ if(!(pdf instanceof Blob)||pdf.type!=='application/pdf'||pdf.size<1||pdf.size>10485760)throw Error('ملف PDF غير صالح أو يتجاوز الحجم المسموح.');
+ const path=prefix+makeId()+'.pdf';if(!validPath(path))throw Error('مسار الأرشفة غير صالح.');
+ const bucket=db.storage.from('sd-live-evidence-pdf');
+ check(await bucket.upload(path,pdf,{contentType:'application/pdf',upsert:false}));
+ let result;
+ try{result=check(await db.rpc('sd_tamkeen_pdf_register_v706',{...args,p_snapshot_ref:state.snapshot_ref,p_file_path:path,p_file_size:pdf.size}));}
+ catch(err){
+   // A response may have been lost after commit: never delete an uncertain registered file.
+   try{const retry=await read();if(retry?.snapshot_ref===state.snapshot_ref&&validPath(retry.file_path))result={success:true,file_path:retry.file_path,existing:retry.file_path!==path};}catch{}
+   if(!result)throw err;
+ }
+ if(!result?.success||!validPath(result.file_path))throw Error('لم يتم تأكيد حفظ نسخة PDF.');
+ if(result.file_path!==path){try{await bucket.remove([path]);}catch{}}
+ return {filePath:result.file_path,existing:result.existing===true};
+}
