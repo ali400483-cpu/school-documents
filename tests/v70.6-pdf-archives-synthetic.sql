@@ -20,7 +20,7 @@ CREATE TABLE public.fixture_access(sd_school_id uuid,user_id uuid,role text,can_
 CREATE FUNCTION public.sd_tamkeen_role_v684(p_school uuid) RETURNS text LANGUAGE sql STABLE AS $$SELECT role FROM public.fixture_access WHERE sd_school_id=p_school AND user_id=auth.uid()$$;
 CREATE FUNCTION public.sd_can_manage_school(p_school uuid) RETURNS boolean LANGUAGE sql STABLE AS $$SELECT can_manage FROM public.fixture_access WHERE sd_school_id=p_school AND user_id=auth.uid()$$;
 CREATE FUNCTION public.ee_is_admin() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT EXISTS(SELECT 1 FROM public.fixture_access WHERE user_id=auth.uid() AND role='admin' AND can_manage)$$;
-CREATE FUNCTION public.sd_tamkeen_live_links_v685(p_sd_school_id uuid,p_element_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $SELECT '[]'::jsonb$;
+CREATE FUNCTION public.sd_tamkeen_live_links_v685(p_sd_school_id uuid,p_element_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$SELECT '[]'::jsonb$$;
 REVOKE ALL ON FUNCTION public.sd_tamkeen_live_links_v685(uuid,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.sd_tamkeen_live_links_v685(uuid,uuid) TO authenticated;
 \ir ../database/v70.6-private-pdf-archives.review.sql
