@@ -55,3 +55,53 @@ test('V70.2 charter link is shown only with official verified route and verifica
  for(const u of ['https://tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics','https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics&token=abc','https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=library','https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics&open=ethics'])assert.equal(verifiedCharterLink({...config,report_url:u}),null);
  assert.equal(verifiedCharterLink({...config,report_link_verified_at:'invalid'}),null);
 });
+
+/* V70.3: exercise the actual refresh function and its button binding in index.html.
+   Only synthetic read RPCs; never connect to school data. */
+import {readFileSync} from 'node:fs';
+
+function refreshFixture(){
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const start=html.indexOf('async function refreshLive(){');
+ const binding="btn(live,'تحديث الآن',refreshLive);";
+ const end=html.indexOf(binding,start);
+ assert.ok(start>=0&&end>start,'refresh function or button binding missing');
+ const calls=[], status={}, dialog={isConnected:true}, liveBody={renders:0,replaceChildren(){this.renders++;}};
+ let mode='success', aborted=false, click;
+ const db={rpc(name,args){
+   calls.push({name,args});
+   return {abortSignal(signal){
+     if(mode==='timeout')return new Promise(()=>{signal.addEventListener('abort',()=>{aborted=true;},{once:true});});
+     if(mode==='error' || (mode==='second-error'&&name==='sd_tamkeen_live_links_v685'))return Promise.reject(Error('FIXTURE_READ_FAILED'));
+     return Promise.resolve({data:[]});
+   }};
+ }};
+ const run=new Function('db','check','d','liveStatus','liveBody','args','e','node','setTimeout','live','btn',
+   'let refreshing=false;\n'+html.slice(start,end+binding.length));
+ run(db,r=>r.data,dialog,status,liveBody,{p_sd_school_id:'fixture-school'},{id:'fixture-element'},()=>{},(fn,ms)=>{assert.equal(ms,12000);return setTimeout(fn,15);},{},(_parent,_label,handler)=>{click=handler;});
+ assert.equal(typeof click,'function');
+ return {calls,status,dialog,liveBody,click,setMode(value){mode=value;},wasAborted:()=>aborted};
+}
+test('V70.3 manual refresh reads matching reports and links within the same school and element',async()=>{
+ const f=refreshFixture();await f.click();
+ assert.deepEqual(f.calls.map(c=>c.name),['sd_tamkeen_element_matches_v685','sd_tamkeen_live_links_v685']);
+ for(const call of f.calls)assert.deepEqual(call.args,{p_sd_school_id:'fixture-school',p_element_id:'fixture-element'});
+ assert.equal(f.liveBody.renders,1);assert.match(f.status.textContent,/آخر قراءة/);
+});
+test('V70.3 failed second read does not replace previously rendered report',async()=>{
+ const f=refreshFixture();await f.click();f.setMode('second-error');await f.click();
+ assert.equal(f.calls.length,4);assert.equal(f.liveBody.renders,1);assert.match(f.status.textContent,/FIXTURE_READ_FAILED/);
+});
+test('V70.3 timeout aborts the read and allows a subsequent successful refresh',async()=>{
+ const f=refreshFixture();await f.click();f.setMode('timeout');await f.click();
+ assert.equal(f.wasAborted(),true);assert.equal(f.liveBody.renders,1);assert.match(f.status.textContent,/انتهت مهلة/);
+ f.setMode('success');await f.click();assert.equal(f.liveBody.renders,2);assert.match(f.status.textContent,/آخر قراءة/);
+});
+test('V70.3 overlapping refreshes do not start competing requests',async()=>{
+ const f=refreshFixture();f.setMode('timeout');const first=f.click();await f.click();
+ assert.equal(f.calls.length,1);await first;assert.equal(f.wasAborted(),true);
+});
+test('V70.3 a disconnected dialog never refreshes or renders',async()=>{
+ const f=refreshFixture();f.dialog.isConnected=false;await f.click();
+ assert.equal(f.calls.length,0);assert.equal(f.liveBody.renders,0);
+});
