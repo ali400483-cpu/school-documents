@@ -1,0 +1,23 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+const require=createRequire(import.meta.url);
+const {chromium}=require('playwright');
+const root=new URL('../',import.meta.url);
+const routes={'/tests/live-evidence-v70-fixture.html':'text/html; charset=utf-8','/live-evidence-v70.mjs':'text/javascript; charset=utf-8'};
+
+test('report renders on desktop and mobile, opens print preview with live and archived values',async()=>{
+ const server=createServer(async(req,res)=>{try{const type=routes[req.url];if(!type){res.writeHead(404);res.end();return;}res.writeHead(200,{'Content-Type':type});res.end(await readFile(fileURLToPath(new URL('.'+req.url,root))));}catch{res.writeHead(500);res.end();}});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1100,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(`http://127.0.0.1:${server.address().port}/tests/live-evidence-v70-fixture.html`);
+ const report=page.locator('.v70-report');await report.waitFor();assert.match(await report.innerText(),/42\.22%/);assert.match(await report.innerText(),/22\.22%/);assert.match(await report.innerText(),/لم يزوّد المصدر/);
+ await page.setViewportSize({width:375,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no mobile horizontal scroll');
+ const popupPromise=page.waitForEvent('popup');await page.getByRole('button',{name:'طباعة / حفظ PDF'}).click();const popup=await popupPromise;await popup.getByRole('heading',{name:'تقرير السلوك الوظيفي'}).waitFor();assert.match(await popup.locator('main').innerText(),/42\.22%/);assert.match(await popup.locator('main').innerText(),/22\.22%/);assert.equal(await popup.evaluate(()=>window.opener),null);assert.deepEqual(errors,[]);
+ }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
+});
