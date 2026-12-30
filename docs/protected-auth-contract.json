@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "approved_baseline_commit": "2308084d4dd9809129b5387c7e3fc58171d3df18",
-  "status": "protected baseline; not evidence of actual account or mail readiness",
+  "status": "candidate protected contract; only the legacy-to-official recovery URL migration; not evidence of account or mail readiness",
   "fingerprints": {
     "login_and_recovery_forms": "ec743e6217190df695d585a7fceaf1785153a45bba0f3432675ffeae2fedf770",
     "authentication_sdk_loader": "eb52d7dd69fe3ac64a7e9054dc85f8261aacd741a2b2cf47acfac57f2ed41e32",
     "auth_client_and_session_namespace": "cc749cd1a3ba6ee7bf87842daf268316253faea8b28aa792443cf80f921d4540",
     "session_validation_and_school_authorization": "64df3178fd3e28e99331844a5635ba1431604ac7c9afc4fbe8f7946696834205",
     "login_logout_handlers": "40a64a34be9f64b7afee3319253546f0bd52e93363766923fabebd06c8993597",
-    "password_recovery_handlers_and_redirect": "d70cdcded70d2c962cf5d40c80b75fbf7de761e42e8ecec18f997e9937276b2b"
+    "password_recovery_handlers_and_redirect": "d10de2f75c7f1c0a67ba3d4f6b94b71e79e445e589ca0efd68a44cf8b2e6a5a5"
   }
 }

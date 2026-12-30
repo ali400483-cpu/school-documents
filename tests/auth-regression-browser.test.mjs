@@ -94,8 +94,8 @@ test('authentication UI: rejected credentials, valid login, session reload, reco
     await p2.locator('#status').filter({hasText:'إذا كان البريد مسجلاً'}).waitFor();
     const recovery=await p2.evaluate(()=>({calls:window.__fixture.recoveryCalls,redirect:window.__fixture.lastRedirect}));
     assert.equal(recovery.calls,1);
-    // Existing baseline only: this address is NOT evidence that real mail or the URL works.
-    assert.ok(['https://ali400483-cpu.github.io/school-documents/','https://documents.tamkeen-schools.com/'].includes(recovery.redirect));
+    // Require the exact approved callback. Synthetic coverage does not prove real mail delivery.
+    assert.equal(recovery.redirect,'https://documents.tamkeen-schools.com/');
     await p2.locator('#email').fill('fail@example.invalid');await p2.locator('#forgotPassword').click();
     await p2.locator('#status').filter({hasText:'تعذر إرسال رسالة الاستعادة'}).waitFor();
     assert.equal(await p2.locator('#forgotPassword').isEnabled(),true);

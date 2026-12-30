@@ -6,7 +6,7 @@
   "checks": {
     "fresh_login": {"status": "failed", "verified_at": null, "evidence_reference": "Preview login returned Invalid login credentials; existing official session remains open."},
     "existing_session": {"status": "pending", "verified_at": null, "evidence_reference": null},
-    "recovery_delivery_and_link": {"status": "pending", "verified_at": null, "evidence_reference": "No recovery requests found in examined 24-hour logs; delivery not demonstrated."},
+    "recovery_delivery_and_link": {"status": "pending", "verified_at": null, "evidence_reference": "2026-12-30: exact official URL saved in Supabase Redirect URLs. Candidate points to official URL; default SMTP remains in use. Actual delivery and recovery remain unverified."},
     "authorized_and_denied_roles": {"status": "pending", "verified_at": null, "evidence_reference": null},
     "integrated_evidence_report": {"status": "pending", "verified_at": null, "evidence_reference": null},
     "rollback_readiness": {"status": "pending", "verified_at": null, "evidence_reference": null}

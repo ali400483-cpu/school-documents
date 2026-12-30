@@ -21,20 +21,18 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.base.sha }}
           path: .auth-gate-base
-      - name: Refuse auth drift against the main branch
+      - name: Refuse unapproved auth drift against the main branch
         if: github.event_name == 'pull_request'
         run: |
           node --input-type=module <<'JS'
           import {readFileSync,existsSync} from 'node:fs';
-          import {fingerprints,changes} from './scripts/protected-auth-contract.mjs';
-          const base=fingerprints(readFileSync('.auth-gate-base/index.html','utf8'));
-          const head=fingerprints(readFileSync('index.html','utf8'));
+          import {validateBaseTransition} from './scripts/protected-auth-contract.mjs';
+          const base=readFileSync('.auth-gate-base/index.html','utf8');
+          const head=readFileSync('index.html','utf8');
           const recorded=JSON.parse(readFileSync('docs/protected-auth-contract.json','utf8')).fingerprints;
           const priorPath='.auth-gate-base/docs/protected-auth-contract.json';
-          const differences=[...changes(base,head),...changes(base,recorded)];
-          if(existsSync(priorPath))differences.push(...changes(JSON.parse(readFileSync(priorPath,'utf8')).fingerprints,recorded));
-          if(differences.length)throw Error('Auth contract drift vs protected base: '+[...new Set(differences)].join(', '));
-          console.log('Protected login contract matches pre-update main.');
+          const prior=existsSync(priorPath)?JSON.parse(readFileSync(priorPath,'utf8')).fingerprints:null;
+          console.log('Protected authentication transition: '+validateBaseTransition(base,head,recorded,prior));
           JS
       - name: Validate protected authentication contract and release gate
         run: |
