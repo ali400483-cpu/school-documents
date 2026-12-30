@@ -14,8 +14,32 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Validate release gate logic
-        run: node --test tests/auth-release-gate.test.mjs
+      - name: Read trusted pre-update base for authentication comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .auth-gate-base
+      - name: Refuse auth drift against the main branch
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,existsSync} from 'node:fs';
+          import {fingerprints,changes} from './scripts/protected-auth-contract.mjs';
+          const base=fingerprints(readFileSync('.auth-gate-base/index.html','utf8'));
+          const head=fingerprints(readFileSync('index.html','utf8'));
+          const recorded=JSON.parse(readFileSync('docs/protected-auth-contract.json','utf8')).fingerprints;
+          const priorPath='.auth-gate-base/docs/protected-auth-contract.json';
+          const differences=[...changes(base,head),...changes(base,recorded)];
+          if(existsSync(priorPath))differences.push(...changes(JSON.parse(readFileSync(priorPath,'utf8')).fingerprints,recorded));
+          if(differences.length)throw Error('Auth contract drift vs protected base: '+[...new Set(differences)].join(', '));
+          console.log('Protected login contract matches pre-update main.');
+          JS
+      - name: Validate protected authentication contract and release gate
+        run: |
+          node scripts/protected-auth-contract.mjs
+          node --test tests/protected-auth-contract.test.mjs tests/auth-release-gate.test.mjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1
