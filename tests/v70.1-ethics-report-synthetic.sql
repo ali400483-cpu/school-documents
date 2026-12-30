@@ -62,8 +62,8 @@ INSERT INTO public.t360_ethics_reviews_v1 VALUES
  ('00000000-0000-0000-0000-000000000102','first-cycle','00000000-0000-0000-0000-000000000221','admin','submitted',null,now());
 
 -- Supply strictly synthetic full records for the V70.5 anonymous proof.
-ALTER TABLE public.t360_ethics_reviews_v1 ADD COLUMN read_domains jsonb DEFAULT '[]', ADD COLUMN scores jsonb DEFAULT '{}', ADD COLUMN notes jsonb DEFAULT '{}';
-UPDATE public.t360_ethics_reviews_v1 SET read_domains='[1,2,3,4,5,6,7,8]', scores=(SELECT jsonb_object_agg(i::text,'5'::text) FROM generate_series(1,64) i), notes='{"private":"DO_NOT_EXPORT"}'
+ALTER TABLE public.t360_ethics_reviews_v1 ADD COLUMN read_domains jsonb DEFAULT '[]', ADD COLUMN scores jsonb DEFAULT '{}', ADD COLUMN notes jsonb DEFAULT '{}', ADD COLUMN revision integer DEFAULT 1, ADD COLUMN submitted_by uuid;
+UPDATE public.t360_ethics_reviews_v1 SET submitted_by=teacher_id, read_domains='[1,2,3,4,5,6,7,8]', scores=(SELECT jsonb_object_agg(i::text,'5'::text) FROM generate_series(1,64) i), notes='{"private":"DO_NOT_EXPORT"}'
 WHERE school_id='00000000-0000-0000-0000-000000000101' AND cycle_key='first-cycle' AND review_kind='self' AND status='submitted';
 \ir ../database/v70.5-ethics-practice-sample.review.sql
 
@@ -117,6 +117,33 @@ DO $$DECLARE a jsonb; sources jsonb; row_a jsonb; unverified jsonb; s constant u
  BEGIN PERFORM public.sd_tamkeen_ethics_report_v685(s); RAISE EXCEPTION 'Anonymous user allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
 END$$;
 RESET ROLE;
+-- V70.7 source teacher pilot and aggregate isolation.
+CREATE FUNCTION public.t360_ethics_school_v1() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT '00000000-0000-0000-0000-000000000101'::uuid$$;
+CREATE FUNCTION public.t360_ethics_role_v1(sid uuid,uid uuid) RETURNS text LANGUAGE sql STABLE AS $$SELECT m.role FROM public.t360_school_memberships m JOIN public.t360_members t ON t.user_id=m.user_id WHERE m.school_id=sid AND m.user_id=uid AND m.is_active AND t.is_active$$;
+\ir ../database/v70.7-teacher-practice-forward.review.sql
+DO $$BEGIN
+ IF has_table_privilege('authenticated','public.sd_tamkeen_teacher_practice_v707','SELECT') OR has_table_privilege('authenticated','public.sd_tamkeen_teacher_practice_v707','INSERT') OR has_function_privilege('anon','public.t360_ethics_evidence_forward_v707(uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Forward privileges too broad'; END IF;
+END$$;
+SET LOCAL ROLE authenticated;
+DO $$DECLARE sid constant uuid:='00000000-0000-0000-0000-000000000101'; doc constant uuid:='00000000-0000-0000-0000-000000000001'; a jsonb;BEGIN
+ PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000211',true);
+ a:=public.t360_ethics_evidence_state_v707(sid,'first-cycle');
+ IF a IS DISTINCT FROM '{"available":true,"eligible":true,"sent":false}'::jsonb THEN RAISE EXCEPTION 'Completed teacher ineligible: %',a; END IF;
+ IF public.t360_ethics_evidence_forward_v707(sid,'first-cycle')->>'sent' IS DISTINCT FROM 'true' OR public.t360_ethics_evidence_forward_v707(sid,'first-cycle')->>'sent' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Forward failed'; END IF;
+ IF public.t360_ethics_evidence_state_v707(sid,'first-cycle')->>'sent' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Forward not persisted'; END IF;
+ IF public.sd_tamkeen_ethics_report_v685(doc) ? 'teacher_forwarded_count' THEN RAISE EXCEPTION 'Teacher aggregate leaked'; END IF;
+ BEGIN PERFORM public.t360_ethics_evidence_forward_v707('00000000-0000-0000-0000-000000000102','first-cycle'); RAISE EXCEPTION 'Wrong school allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
+ BEGIN PERFORM public.t360_ethics_evidence_forward_v707(sid,'second-cycle'); RAISE EXCEPTION 'Wrong cycle allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
+ PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000212',true);
+ BEGIN PERFORM public.t360_ethics_evidence_forward_v707(sid,'first-cycle'); RAISE EXCEPTION 'Draft allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
+ PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000201',true);
+ a:=public.sd_tamkeen_ethics_report_v685(doc);
+ IF a->>'teacher_forwarded_count' IS DISTINCT FROM '1' OR a->'practice_sample'->>'origin' IS DISTINCT FROM 'teacher_account' OR a->>'completed' IS DISTINCT FROM '1' OR a::text LIKE '%DO_NOT_EXPORT%' THEN RAISE EXCEPTION 'Wrong aggregate or privacy: %',a; END IF;
+ BEGIN PERFORM public.t360_ethics_evidence_forward_v707(sid,'first-cycle'); RAISE EXCEPTION 'Admin impersonation allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
+END$$;
+RESET ROLE;
+DO $$BEGIN IF (SELECT count(*) FROM public.sd_tamkeen_teacher_practice_v707)<>1 THEN RAISE EXCEPTION 'Duplicate forwarding'; END IF; END$$;
+
 -- The baseline guard must reject modified definitions before any attempted overwrite.
 DO $$ BEGIN
  IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid='public.sd_tamkeen_ethics_report_v685(uuid,text)'::regprocedure),chr(13),''))='25296de6032b1c8f79ea1f9fa86a808a' THEN RAISE EXCEPTION 'Fixture must contain the revised definition before rollback'; END IF;
