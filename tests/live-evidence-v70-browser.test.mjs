@@ -16,7 +16,7 @@ test('report renders on desktop and mobile, opens print preview with live and ar
  try{browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1100,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}/tests/live-evidence-v70-fixture.html`);
- const report=page.locator('.v70-report');await report.waitFor();assert.match(await report.innerText(),/42\.22%/);assert.match(await report.innerText(),/22\.22%/);assert.match(await report.innerText(),/لم يزوّد المصدر/);
+ const report=page.locator('.v70-report');await report.waitFor();assert.match(await report.innerText(),/42\.22%/);assert.match(await report.innerText(),/22\.22%/);assert.match(await report.innerText(),/لم يزوّد المصدر/);assert.match(await report.innerText(),/تقرير المتابعة الإدارية/);assert.match(await report.innerText(),/لا تُنقل درجات/);
  await page.setViewportSize({width:375,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no mobile horizontal scroll');
  const popupPromise=page.waitForEvent('popup');await page.getByRole('button',{name:'طباعة / حفظ PDF'}).click();const popup=await popupPromise;await popup.getByRole('heading',{name:'تقرير السلوك الوظيفي'}).waitFor();assert.match(await popup.locator('main').innerText(),/42\.22%/);assert.match(await popup.locator('main').innerText(),/22\.22%/);assert.equal(await popup.evaluate(()=>window.opener),null);assert.deepEqual(errors,[]);
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

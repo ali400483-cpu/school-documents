@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody} from '../live-evidence-v70.mjs';
+import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup} from '../live-evidence-v70.mjs';
 
-const source={title:'السلوك الوظيفي',description:'الإقرارات الموثقة',report:{scope:'admin',cycle:'first-cycle',total_teachers:45,completed:19,in_progress:3,remaining:26,completion_rate:42.22}};
+const source={source_type:'ethics_report',title:'السلوك الوظيفي',description:'الإقرارات الموثقة',report:{scope:'admin',cycle:'first-cycle',total_teachers:45,completed:19,in_progress:3,remaining:26,not_started:23,completion_rate:42.22,generated_at:'2026-12-30T05:00:00Z'}};
 const input={source,match:{match_reason:'ارتباط بالإقرارات',missing_requirements:'استكمال الإقرارات'},element:{title:'مثال تعليمي'},schoolName:'مدرسة اختبار',readAt:'2026-12-30'};
 
 test('uses reported metrics and does not double count in-progress teachers',()=>{
@@ -33,4 +33,16 @@ test('report renderer uses text content and does not parse supplied HTML',()=>{
  renderReportBody(doc,root,report);
  assert.ok(root.children.some(x=>x.textContent==='<img src=x onerror=alert(1)>'));
  assert.ok(root.children.every(x=>x.tag!=='img'));
+});
+test('V70.1 preserves source generation timestamp and not-started separately',()=>{
+ const result=buildLiveEvidenceReport(input);assert.equal(result.metrics.notStarted,23);assert.equal(result.generatedAt,'2026-12-30T05:00:00Z');assert.equal(result.ethics,true);assert.equal(result.adminFollowup,null);
+});
+test('V70.1 administrator followup only rendered for admin and no scores copied',()=>{
+ const details={submitted:8,draft:3,not_started:34,scores:[5],notes:['private']};
+ const result=buildLiveEvidenceReport({...input,source:{...source,report:{...source.report,admin_followup:details}}});assert.equal(result.adminFollowup.rows[0][1],'8');assert.equal(result.adminFollowup.rows[2][1],'34');assert.deepEqual(result.adminFollowup.issues,[]);assert.equal(JSON.stringify(result).includes('private'),false);
+ assert.equal(adminFollowup({...source.report,scope:'teacher',admin_followup:details}),null);
+});
+test('V70.1 existing snapshots remain unchanged and admin snapshot kept separately',()=>{
+ const result=buildLiveEvidenceReport({...input,source:{...source,report:{...source.report,admin_followup:{submitted:8,draft:3,not_started:34}}},link:{status:'approved',reviewed_at:'2026-12-29',approved_snapshot:{scope:'admin',total_teachers:45,completed:10,completion_rate:22.22,admin_followup:{submitted:2,draft:1,not_started:42}}}});
+ assert.equal(result.snapshotAdmin.rows[0][1],'2');assert.equal(result.adminFollowup.rows[0][1],'8');assert.equal(result.approvedAt,'2026-12-29');
 });

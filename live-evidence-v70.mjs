@@ -19,17 +19,29 @@ export function originalEvidenceUrl(value) {
 
 export function evidenceMetrics(raw = {}) {
   const total = number(raw.total_teachers), completed = number(raw.completed),
-    inProgress = number(raw.in_progress), remaining = number(raw.remaining), percentage = number(raw.completion_rate);
+    inProgress = number(raw.in_progress), remaining = number(raw.remaining), notStarted = number(raw.not_started), percentage = number(raw.completion_rate);
   const issues = [];
-  if ([total,completed,inProgress,remaining].some(v => v !== null && !Number.isInteger(v))) issues.push('أعداد المعلمين الواردة تحتاج تحققًا.');
+  if ([total,completed,inProgress,remaining,notStarted].some(v => v !== null && !Number.isInteger(v))) issues.push('أعداد المعلمين الواردة تحتاج تحققًا.');
   if (total !== null && completed !== null && completed > total) issues.push('عدد المكتملين يتجاوز الإجمالي.');
   if (total !== null && completed !== null && remaining !== null && completed + remaining !== total) issues.push('الإجمالي والمكتمل والمتبقي غير متطابقين.');
   if (remaining !== null && inProgress !== null && inProgress > remaining) issues.push('قيد الاستكمال يتجاوز المتبقي.');
+  if (remaining !== null && inProgress !== null && notStarted !== null && inProgress + notStarted !== remaining) issues.push('أعداد قيد الاستكمال ومن لم يبدأ تحتاج تحققًا.');
   if (percentage !== null && (percentage > 100 || (total > 0 && completed !== null && Math.abs(percentage - completed / total * 100) > 0.05))) issues.push('نسبة الاستكمال لا تطابق الأعداد الواردة.');
-  return {total,completed,inProgress,remaining,percentage,issues,rows:[
+  return {total,completed,inProgress,remaining,notStarted,percentage,issues,rows:[
     ['إجمالي المعلمين',displayed(total)],['الإقرارات المكتملة',displayed(completed)],
-    ['قيد الاستكمال',displayed(inProgress)],['المتبقي',displayed(remaining)],['نسبة الاستكمال',displayed(percentage,'%')]
+    ['قيد الاستكمال',displayed(inProgress)],['لم يبدأ',displayed(notStarted)],['إجمالي غير المكتمل',displayed(remaining)],['نسبة الاستكمال',displayed(percentage,'%')]
   ]};
+}
+
+export function adminFollowup(raw = {}) {
+  if (raw.scope !== 'admin' || !raw.admin_followup || typeof raw.admin_followup !== 'object') return null;
+  const a=raw.admin_followup;
+  const submitted=number(a.submitted),draft=number(a.draft),notStarted=number(a.not_started);
+  if([submitted,draft,notStarted].every(v=>v===null))return null;
+  const total=number(raw.total_teachers), issues=[];
+  if([submitted,draft,notStarted].some(v=>v!==null&&!Number.isInteger(v)))issues.push('أعداد المتابعة الإدارية تحتاج تحققًا.');
+  if(total!==null&&[submitted,draft,notStarted].every(v=>v!==null)&&submitted+draft+notStarted!==total)issues.push('أعداد المتابعة الإدارية لا تتطابق مع إجمالي المعلمين.');
+  return {rows:[['متابعة إدارية مرسلة',displayed(submitted)],['متابعة إدارية قيد الإعداد',displayed(draft)],['لم تبدأ المتابعة الإدارية',displayed(notStarted)]],issues};
 }
 
 export function buildLiveEvidenceReport({source={}, match={}, element={}, schoolName, link, readAt}={}) {
@@ -38,11 +50,13 @@ export function buildLiveEvidenceReport({source={}, match={}, element={}, school
   const status = link ? (statusLabels[link.status] || 'حالة غير معروفة — تحتاج مراجعة') : 'لم يُرشّح بعد';
   const snapshot = link?.approved_snapshot && typeof link.approved_snapshot === 'object' ? evidenceMetrics(link.approved_snapshot) : null;
   const sourceUrl = originalEvidenceUrl(source.report_url || source.source_url || raw.report_url || raw.source_url || source.url || raw.url);
-  const approvedAt = clean(link?.approved_at || link?.approved_snapshot?.approved_at);
+  const approvedAt = clean(link?.approved_at || (link?.status==='approved'?link?.reviewed_at:null) || link?.approved_snapshot?.approved_at);
   return { title:clean(source.title), schoolName:clean(schoolName), element:clean(element.title),
-    scope:scopeLabels[raw.scope] || missing, cycle:clean(raw.cycle), readAt:clean(readAt), sourceUrl,
+    scope:scopeLabels[raw.scope] || missing, cycle:clean(raw.cycle), readAt:clean(readAt), generatedAt:clean(raw.generated_at), sourceUrl,
     description:clean(source.description), matchReason:clean(match.match_reason), missingRequirements:clean(match.missing_requirements),
-    metrics, status, reviewNotes:clean(link?.review_notes), snapshot, approvedAt,
+    metrics, adminFollowup:adminFollowup(raw), status, reviewNotes:clean(link?.review_notes), snapshot, approvedAt,
+    snapshotAdmin:link?.approved_snapshot ? adminFollowup(link.approved_snapshot) : null,
+    ethics:source.source_type==='ethics_report',
     limitation:'شاهد داعم؛ نسبة استكمال الإقرارات ليست نسبة تحقق المؤشر، ولا يثبت التقرير العنصر بمفرده.' };
 }
 
@@ -60,18 +74,26 @@ function addFacts(doc,parent,rows) {
 export function renderReportBody(doc,parent,report) {
   el(doc,parent,'h3',report.title,'v70-title');
   el(doc,parent,'p','تمكين معلم · تقرير حي · '+report.status,'v70-status');
-  addFacts(doc,parent,[['المدرسة',report.schoolName],['العنصر',report.element],['نطاق التقرير',report.scope],['الدورة',report.cycle],['آخر قراءة من المصدر',report.readAt]]);
+  addFacts(doc,parent,[['المدرسة',report.schoolName],['العنصر',report.element],['نطاق التقرير',report.scope],['الدورة',report.cycle],['وقت إنشاء بيانات المصدر',report.generatedAt],['آخر قراءة من المصدر',report.readAt]]);
   el(doc,parent,'h4','الإنجاز الموثق في تمكين');
   addFacts(doc,parent,report.metrics.rows);
+  if(report.ethics)el(doc,parent,'p','يُحتسب الإقرار مكتملًا عند إرسال المعلم إقراره الذاتي مع توثيق وقت الإقرار والإرسال. لا يعني ذلك وجود توقيع إلكتروني مستقل.','v70-note');
   for(const issue of report.metrics.issues)el(doc,parent,'p',issue,'v70-warning');
   el(doc,parent,'h4','صلة الشاهد بالعنصر');
   el(doc,parent,'p',report.matchReason);el(doc,parent,'p',report.limitation,'v70-warning');
   el(doc,parent,'h4','الوصف والإجراءات');el(doc,parent,'p',report.description);
-  el(doc,parent,'p','تفاصيل إجراءات الإدارة والمعلمين والتوقيعات تُعرض عند توفيرها من الخدمة الأصلية؛ لا تُستنتج من الإحصاءات وحدها.','v70-note');
+  if(report.ethics){
+    el(doc,parent,'h4','تقرير ممارسة المعلمين');
+    el(doc,parent,'p','يبيّن التقرير عدد الإقرارات المرسلة والموثقة وقيد الاستكمال ومن لم يبدأ. التفاصيل الفردية والنماذج الأصلية تُراجع داخل تمكين حسب الصلاحية.');
+    el(doc,parent,'h4','تقرير المتابعة الإدارية');
+    if(report.adminFollowup){addFacts(doc,parent,report.adminFollowup.rows);for(const issue of report.adminFollowup.issues)el(doc,parent,'p',issue,'v70-warning');el(doc,parent,'p','تُعرض حالة إرسال المتابعة فقط؛ لا تُنقل درجات أو ملاحظات أو أسماء، ولا تُحتسب نتائج التقويم في تحقق العنصر.','v70-note');}
+    else el(doc,parent,'p','أعداد المتابعة الإدارية غير متاحة في حمولة المصدر لهذا النطاق. لا يُستنتج إنجاز الإدارة من أعداد الإقرارات.','v70-note');
+  }
+  el(doc,parent,'p','المرفقات والتوقيعات المستقلة لا تُعرض ما لم يوفرها المصدر المصرح به.','v70-note');
   el(doc,parent,'h4','متطلبات الاستكمال');el(doc,parent,'p',report.missingRequirements);
   el(doc,parent,'h4','حالة الإرفاق والمراجعة');el(doc,parent,'p',report.status);
   if(report.reviewNotes!==missing)el(doc,parent,'p','ملاحظات المراجعة: '+report.reviewNotes);
-  if(report.snapshot){el(doc,parent,'h4','نسخة البيانات عند الاعتماد');el(doc,parent,'p','تظل مستقلة عن القراءة الحية.');addFacts(doc,parent,report.snapshot.rows);if(report.approvedAt!==missing)el(doc,parent,'p','وقت الاعتماد: '+report.approvedAt);}
+  if(report.snapshot){el(doc,parent,'h4','نسخة البيانات عند الاعتماد');el(doc,parent,'p','تظل مستقلة عن القراءة الحية.');addFacts(doc,parent,report.snapshot.rows);if(report.snapshotAdmin){el(doc,parent,'h4','المتابعة الإدارية وقت الاعتماد');addFacts(doc,parent,report.snapshotAdmin.rows);}if(report.approvedAt!==missing)el(doc,parent,'p','وقت الاعتماد: '+report.approvedAt);}
   else el(doc,parent,'p','لا تتوافر نسخة اعتماد محفوظة لهذا الشاهد بعد.','v70-note');
   el(doc,parent,'h4','المصدر الأصلي');
   if(report.sourceUrl){const a=el(doc,parent,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';}
