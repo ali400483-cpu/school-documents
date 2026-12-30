@@ -1,0 +1,138 @@
+// V70 pilot: read-only presentation of the authorized V68.5 live evidence payload.
+// No new data fetches, storage, authorization rules or approval mutations.
+const missing = 'غير متاح في بيانات المصدر';
+const clean = v => typeof v === 'string' && v.trim() ? v.trim() : missing;
+const number = v => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null;
+const displayed = (v, suffix = '') => v === null ? '—' : `${v}${suffix}`;
+const statusLabels = {pending:'بانتظار المراجعة والاعتماد',approved:'معتمد ومرتبط',rejected:'مرفوض',revision_required:'يحتاج استكمالًا'};
+const scopeLabels = {admin:'المدرسة',teacher:'حساب المعلم',personal:'حسابي',self:'حسابي'};
+
+export function originalEvidenceUrl(value) {
+  try {
+    const target = new URL(value);
+    if (target.protocol !== 'https:' || target.username || target.password || target.port) return null;
+    if (!(target.hostname === 'tamkeen-schools.com' || target.hostname.endsWith('.tamkeen-schools.com'))) return null;
+    if ([...target.searchParams.keys()].some(k => /token|secret|key|auth|session/i.test(k)) || target.hash) return null;
+    return target.href;
+  } catch { return null; }
+}
+
+export function verifiedCharterLink(source={}) {
+  const at=source.report_link_verified_at;
+  const url=originalEvidenceUrl(source.report_url);
+  if(!url || typeof at!=='string' || !Number.isFinite(Date.parse(at)))return null;
+  const u=new URL(url);
+  if(u.hostname==='tamkeen-schools.com'||u.pathname!=='/'||!/^\?school=[a-z0-9]([a-z0-9-]*[a-z0-9])?&open=ethics$/.test(u.search))return null;
+  return {url,verifiedAt:at};
+}
+
+export function evidenceMetrics(raw = {}) {
+  const total = number(raw.total_teachers), completed = number(raw.completed),
+    inProgress = number(raw.in_progress), remaining = number(raw.remaining), notStarted = number(raw.not_started), percentage = number(raw.completion_rate);
+  const issues = [];
+  if ([total,completed,inProgress,remaining,notStarted].some(v => v !== null && !Number.isInteger(v))) issues.push('أعداد المعلمين الواردة تحتاج تحققًا.');
+  if (total !== null && completed !== null && completed > total) issues.push('عدد المكتملين يتجاوز الإجمالي.');
+  if (total !== null && completed !== null && remaining !== null && completed + remaining !== total) issues.push('الإجمالي والمكتمل والمتبقي غير متطابقين.');
+  if (remaining !== null && inProgress !== null && inProgress > remaining) issues.push('قيد الاستكمال يتجاوز المتبقي.');
+  if (remaining !== null && inProgress !== null && notStarted !== null && inProgress + notStarted !== remaining) issues.push('أعداد قيد الاستكمال ومن لم يبدأ تحتاج تحققًا.');
+  if (percentage !== null && (percentage > 100 || (total > 0 && completed !== null && Math.abs(percentage - completed / total * 100) > 0.05))) issues.push('نسبة الاستكمال لا تطابق الأعداد الواردة.');
+  return {total,completed,inProgress,remaining,notStarted,percentage,issues,rows:[
+    ['إجمالي المعلمين',displayed(total)],['الإقرارات المكتملة',displayed(completed)],
+    ['قيد الاستكمال',displayed(inProgress)],['لم يبدأ',displayed(notStarted)],['إجمالي غير المكتمل',displayed(remaining)],['نسبة الاستكمال',displayed(percentage,'%')]
+  ]};
+}
+
+export function adminFollowup(raw = {}) {
+  if (raw.scope !== 'admin' || !raw.admin_followup || typeof raw.admin_followup !== 'object') return null;
+  const a=raw.admin_followup;
+  const submitted=number(a.submitted),draft=number(a.draft),notStarted=number(a.not_started);
+  if([submitted,draft,notStarted].every(v=>v===null))return null;
+  const total=number(raw.total_teachers), issues=[];
+  if([submitted,draft,notStarted].some(v=>v!==null&&!Number.isInteger(v)))issues.push('أعداد المتابعة الإدارية تحتاج تحققًا.');
+  if(total!==null&&[submitted,draft,notStarted].every(v=>v!==null)&&submitted+draft+notStarted!==total)issues.push('أعداد المتابعة الإدارية لا تتطابق مع إجمالي المعلمين.');
+  return {rows:[['متابعة إدارية مرسلة',displayed(submitted)],['متابعة إدارية قيد الإعداد',displayed(draft)],['لم تبدأ المتابعة الإدارية',displayed(notStarted)]],issues};
+}
+
+export function buildLiveEvidenceReport({source={}, match={}, element={}, schoolName, link, readAt}={}) {
+  const raw = source.report && typeof source.report === 'object' ? source.report : {};
+  const metrics = evidenceMetrics(raw);
+  const status = link ? (statusLabels[link.status] || 'حالة غير معروفة — تحتاج مراجعة') : 'لم يُرشّح بعد';
+  const snapshot = link?.approved_snapshot && typeof link.approved_snapshot === 'object' ? evidenceMetrics(link.approved_snapshot) : null;
+  const ethics=source.source_type==='ethics_report';
+  const verifiedLink=ethics?verifiedCharterLink(source):null;
+  const sourceUrl=ethics?(verifiedLink?.url||null):originalEvidenceUrl(source.report_url || source.source_url || raw.report_url || raw.source_url || source.url || raw.url);
+  const approvedAt = clean(link?.approved_at || (link?.status==='approved'?link?.reviewed_at:null) || link?.approved_snapshot?.approved_at);
+  return { title:clean(source.title), schoolName:clean(schoolName), element:clean(element.title),
+    scope:scopeLabels[raw.scope] || missing, cycle:clean(raw.cycle), readAt:clean(readAt), generatedAt:clean(raw.generated_at), sourceUrl,
+    description:clean(source.description), matchReason:clean(match.match_reason), missingRequirements:clean(match.missing_requirements),
+    metrics, adminFollowup:adminFollowup(raw), status, reviewNotes:clean(link?.review_notes), snapshot, approvedAt, sourceLinkVerifiedAt:verifiedLink?.verifiedAt||null,
+    snapshotAdmin:link?.approved_snapshot ? adminFollowup(link.approved_snapshot) : null,
+    ethics,
+    limitation:'شاهد داعم؛ نسبة استكمال الإقرارات ليست نسبة تحقق المؤشر، ولا يثبت التقرير العنصر بمفرده.' };
+}
+
+function el(doc, parent, tag, value, className) {
+  const n = doc.createElement(tag); if(value !== undefined && value !== null) n.textContent = value;
+  if(className) n.className=className; parent.append(n); return n;
+}
+
+function addFacts(doc,parent,rows) {
+  const dl=el(doc,parent,'dl',null,'v70-facts');
+  for(const [label,value] of rows){const pair=el(doc,dl,'div');el(doc,pair,'dt',label);el(doc,pair,'dd',value);}
+  return dl;
+}
+
+export function renderReportBody(doc,parent,report) {
+  el(doc,parent,'h3',report.title,'v70-title');
+  el(doc,parent,'p','تمكين معلم · تقرير حي · '+report.status,'v70-status');
+  addFacts(doc,parent,[['المدرسة',report.schoolName],['العنصر',report.element],['نطاق التقرير',report.scope],['الدورة',report.cycle],['وقت إنشاء بيانات المصدر',report.generatedAt],['آخر قراءة من المصدر',report.readAt]]);
+  el(doc,parent,'h4','الإنجاز الموثق في تمكين');
+  addFacts(doc,parent,report.metrics.rows);
+  if(report.ethics)el(doc,parent,'p','يُحتسب الإقرار مكتملًا عند إرسال المعلم إقراره الذاتي مع توثيق وقت الإقرار والإرسال. لا يعني ذلك وجود توقيع إلكتروني مستقل.','v70-note');
+  for(const issue of report.metrics.issues)el(doc,parent,'p',issue,'v70-warning');
+  el(doc,parent,'h4','صلة الشاهد بالعنصر');
+  el(doc,parent,'p',report.matchReason);el(doc,parent,'p',report.limitation,'v70-warning');
+  el(doc,parent,'h4','الوصف والإجراءات');el(doc,parent,'p',report.description);
+  if(report.ethics){
+    el(doc,parent,'h4','تقرير ممارسة المعلمين');
+    el(doc,parent,'p','يبيّن التقرير عدد الإقرارات المرسلة والموثقة وقيد الاستكمال ومن لم يبدأ. التفاصيل الفردية والنماذج الأصلية تُراجع داخل تمكين حسب الصلاحية.');
+    el(doc,parent,'h4','تقرير المتابعة الإدارية');
+    if(report.adminFollowup){addFacts(doc,parent,report.adminFollowup.rows);for(const issue of report.adminFollowup.issues)el(doc,parent,'p',issue,'v70-warning');el(doc,parent,'p','تُعرض حالة إرسال المتابعة فقط؛ لا تُنقل درجات أو ملاحظات أو أسماء، ولا تُحتسب نتائج التقويم في تحقق العنصر.','v70-note');}
+    else el(doc,parent,'p','أعداد المتابعة الإدارية غير متاحة في حمولة المصدر لهذا النطاق. لا يُستنتج إنجاز الإدارة من أعداد الإقرارات.','v70-note');
+  }
+  el(doc,parent,'p','المرفقات والتوقيعات المستقلة لا تُعرض ما لم يوفرها المصدر المصرح به.','v70-note');
+  el(doc,parent,'h4','متطلبات الاستكمال');el(doc,parent,'p',report.missingRequirements);
+  el(doc,parent,'h4','حالة الإرفاق والمراجعة');el(doc,parent,'p',report.status);
+  if(report.reviewNotes!==missing)el(doc,parent,'p','ملاحظات المراجعة: '+report.reviewNotes);
+  if(report.snapshot){el(doc,parent,'h4','نسخة البيانات عند الاعتماد');el(doc,parent,'p','تظل مستقلة عن القراءة الحية.');addFacts(doc,parent,report.snapshot.rows);if(report.snapshotAdmin){el(doc,parent,'h4','المتابعة الإدارية وقت الاعتماد');addFacts(doc,parent,report.snapshotAdmin.rows);}if(report.approvedAt!==missing)el(doc,parent,'p','وقت الاعتماد: '+report.approvedAt);}
+  else el(doc,parent,'p','لا تتوافر نسخة اعتماد محفوظة لهذا الشاهد بعد.','v70-note');
+  el(doc,parent,'h4','المصدر الأصلي');
+  if(report.sourceUrl){const a=el(doc,parent,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';if(report.sourceLinkVerifiedAt)el(doc,parent,'p','تم التحقق من الرابط: '+report.sourceLinkVerifiedAt,'v70-note');}
+  else el(doc,parent,'p','لم يزوّد المصدر الحالي التقرير برابط مباشر موثّق؛ لا يُنشأ رابط افتراضي.','v70-note');
+  return parent;
+}
+
+const css = `.v70-report{direction:rtl;text-align:right;color:inherit;padding:12px;background:#f4f8f6;border:1px solid #bed5cb;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.v70-report h3,.v70-report h4{margin:16px 0 7px;color:#185849}.v70-report p{margin:6px 0;line-height:1.7}.v70-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0}.v70-facts div{min-width:0;background:white;border:1px solid #dce8e1;border-radius:8px;padding:10px}.v70-facts dt{font-size:.85em;color:#47645a}.v70-facts dd{font-weight:700;margin:5px 0 0}.v70-status{font-weight:700}.v70-warning{background:#fff4dc;color:#76511b;padding:8px;border-radius:6px}.v70-note{color:#53675e;font-size:.9em}.v70-report a{color:#145f4c;text-decoration:underline}.v70-report summary{cursor:pointer;font-weight:700;color:#145f4c}.v70-report button{margin-top:10px}`;
+
+export function printLiveEvidenceReport(report,win=window){
+  const popup=win.open('','_blank');
+  if(!popup)throw Error('تعذر فتح نافذة الطباعة. يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+  popup.opener=null;
+  const doc=popup.document;doc.title=report.title;doc.documentElement.lang='ar';doc.documentElement.dir='rtl';
+  el(doc,doc.head,'style',`${css} body{font:15px Arial,sans-serif;margin:18px;color:#183d34}.v70-report{background:white;border:none;padding:0}@page{size:A4;margin:15mm}@media print{button{display:none}.v70-facts div{break-inside:avoid}h4{break-after:avoid}}`);
+  const reportRoot=el(doc,doc.body,'main',null,'v70-report');renderReportBody(doc,reportRoot,report);
+  const print=el(doc,doc.body,'button','طباعة / حفظ PDF');print.type='button';print.onclick=()=>popup.print();
+  popup.focus();return popup;
+}
+
+export function mountLiveEvidenceReport(parent,report,{onError,expanded=false,onToggle}={}){
+  const doc=parent.ownerDocument;
+  if(!doc.getElementById('v70-report-style')){const style=el(doc,doc.head,'style',css);style.id='v70-report-style';}
+  const root=el(doc,parent,'details',null,'v70-report');
+  el(doc,root,'summary','عرض التقرير الحي المتكامل');
+  root.open=expanded;
+  if(onToggle)root.addEventListener('toggle',()=>onToggle(root.open));
+  renderReportBody(doc,root,report);
+  const print=el(doc,root,'button','طباعة / حفظ PDF');print.type='button';print.onclick=()=>{try{printLiveEvidenceReport(report);}catch(err){if(onError)onError(err);else el(doc,root,'p',err.message,'v70-warning');}};
+  return root;
+}

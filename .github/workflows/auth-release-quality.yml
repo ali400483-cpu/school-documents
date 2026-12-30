@@ -1,0 +1,61 @@
+name: Authentication and release quality
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-auth-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Read trusted pre-update base for authentication comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .auth-gate-base
+      - name: Refuse unapproved auth drift against the main branch
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,existsSync} from 'node:fs';
+          import {validateBaseTransition} from './scripts/protected-auth-contract.mjs';
+          const base=readFileSync('.auth-gate-base/index.html','utf8');
+          const head=readFileSync('index.html','utf8');
+          const recorded=JSON.parse(readFileSync('docs/protected-auth-contract.json','utf8')).fingerprints;
+          const priorPath='.auth-gate-base/docs/protected-auth-contract.json';
+          const prior=existsSync(priorPath)?JSON.parse(readFileSync(priorPath,'utf8')).fingerprints:null;
+          console.log('Protected authentication transition: '+validateBaseTransition(base,head,recorded,prior));
+          JS
+      - name: Validate protected authentication contract and release gate
+        run: |
+          node scripts/protected-auth-contract.mjs
+          node --test tests/protected-auth-contract.test.mjs tests/auth-release-gate.test.mjs
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Test real page with offline synthetic authentication
+        run: node --test tests/auth-regression-browser.test.mjs
+  real-auth-release-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: synthetic-auth-regression
+    if: always()
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Require synthetic test success
+        if: needs.synthetic-auth-regression.result != 'success'
+        run: exit 1
+      - name: Refuse release until real evidence is reviewed
+        run: node scripts/auth-release-gate.mjs
