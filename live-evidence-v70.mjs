@@ -67,6 +67,7 @@ export function buildLiveEvidenceReport({source={}, match={}, element={}, school
     description:clean(source.description), matchReason:clean(match.match_reason), missingRequirements:clean(match.missing_requirements),
     metrics, adminFollowup:adminFollowup(raw), status, reviewNotes:clean(link?.review_notes), snapshot, approvedAt, sourceLinkVerifiedAt:verifiedLink?.verifiedAt||null,
     snapshotAdmin:link?.approved_snapshot ? adminFollowup(link.approved_snapshot) : null,
+    approved:link?.status==='approved', snapshotScope:scopeLabels[link?.approved_snapshot?.scope]||missing, snapshotCycle:clean(link?.approved_snapshot?.cycle), snapshotGeneratedAt:clean(link?.approved_snapshot?.generated_at),
     ethics,
     limitation:'شاهد داعم؛ نسبة استكمال الإقرارات ليست نسبة تحقق المؤشر، ولا يثبت التقرير العنصر بمفرده.' };
 }
@@ -119,13 +120,66 @@ export function renderReportBody(doc,parent,report) {
 
 const css = `.v70-report{direction:rtl;text-align:right;color:inherit;padding:12px;background:#f4f8f6;border:1px solid #bed5cb;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.v70-report h3,.v70-report h4{margin:16px 0 7px;color:#185849}.v70-report p{margin:6px 0;line-height:1.7}.v70-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0}.v70-facts div{min-width:0;background:white;border:1px solid #dce8e1;border-radius:8px;padding:10px}.v70-facts dt{font-size:.85em;color:#47645a}.v70-facts dd{font-weight:700;margin:5px 0 0}.v70-status{font-weight:700}.v70-warning{background:#fff4dc;color:#76511b;padding:8px;border-radius:6px}.v70-note{color:#53675e;font-size:.9em}.v70-report a{color:#145f4c;text-decoration:underline}.v70-report summary{cursor:pointer;font-weight:700;color:#145f4c}.v70-report button{margin-top:10px}`;
 
-export function printLiveEvidenceReport(report,win=window){
+
+/* Executive report: source figures only, with review diagnostics kept in the internal report. */
+export function renderAchievementReport(doc,parent,report,{archived=false}={}){
+  if(archived&&(!report.approved||!report.snapshot))throw Error('لا تتوافر نسخة اعتماد محفوظة.');
+  const metrics=archived?report.snapshot:report.metrics;
+  const followup=archived?report.snapshotAdmin:report.adminFollowup;
+  const head=el(doc,parent,'header',null,'v70-exec-head');
+  el(doc,head,'p','تمكين معلم | '+report.schoolName,'v70-exec-school');
+  el(doc,head,'h3',report.title,'v70-title');
+  el(doc,head,'p',archived?'تقرير الإنجاز — نسخة البيانات عند الاعتماد':'تقرير الإنجاز — البيانات الحية','v70-exec-subtitle');
+  const info=el(doc,parent,'div',null,'v70-exec-meta');
+  const scope=archived?report.snapshotScope:report.scope;
+  if(scope!==missing)el(doc,info,'p','نطاق التقرير: '+scope);
+  const cycle=archived?report.snapshotCycle:report.cycle;
+  if(cycle!==missing)el(doc,info,'p','الدورة: '+(cycle==='first-cycle'?'الدورة الأولى':cycle));
+  const date=archived?report.snapshotGeneratedAt:report.generatedAt;
+  if(date!==missing)el(doc,info,'p','تاريخ بيانات المصدر: '+formatTimestamp(date));
+  if(archived&&report.approvedAt!==missing)el(doc,info,'p','تاريخ الاعتماد: '+formatTimestamp(report.approvedAt));
+  if(!archived&&report.status!=='معتمد ومرتبط')el(doc,info,'p','حالة التقرير: '+report.status);
+  const hero=el(doc,parent,'section',null,'v70-exec-hero');
+  el(doc,hero,'p','نسبة استكمال الإقرارات','v70-exec-label');
+  el(doc,hero,'strong',displayed(metrics.percentage,'%'),'v70-exec-value');
+  if(metrics.percentage!==null&&metrics.percentage<=100&&!metrics.issues.length){
+    const track=el(doc,hero,'div',null,'v70-exec-track');track.setAttribute('aria-hidden','true');
+    const fill=el(doc,track,'div',null,'v70-exec-fill');fill.style.width=metrics.percentage+'%';
+  }
+  addFacts(doc,parent,metrics.rows.filter(([label])=>label!=='نسبة الاستكمال'),'v70-exec-metrics');
+  if(report.ethics)el(doc,parent,'p','تُحتسب الإقرارات المكتملة بعد إرسال الإقرار الذاتي للمعلم.','v70-note');
+  for(const issue of metrics.issues)el(doc,parent,'p',issue,'v70-warning');
+  if(followup){el(doc,parent,'h4','الإنجاز في المتابعة الإدارية');addFacts(doc,parent,followup.rows,'v70-exec-metrics');for(const issue of followup.issues)el(doc,parent,'p',issue,'v70-warning');}
+  if(!archived&&report.sourceUrl){const a=el(doc,parent,'a','المصدر: التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';}
+  else el(doc,parent,'p','المصدر: تمكين معلم','v70-exec-source');
+  return parent;
+}
+const executiveCss=`
+.v70-executive{color:#183d34;font-family:Arial,sans-serif}
+.v70-exec-head{background:#eef5f0;border-top:6px solid #19604f;padding:20px 22px 14px;border-radius:0 0 8px 8px}
+.v70-exec-head .v70-title{margin:7px 0;font-size:23px;line-height:1.45;border:0;padding:0}
+.v70-exec-school{color:#44645a;font-weight:700;font-size:14px}
+.v70-exec-subtitle{font-size:16px;color:#365f50}
+.v70-exec-meta{margin:12px 0;color:#52665d;font-size:13px;border-bottom:1px solid #dce8e1;padding-bottom:10px}
+.v70-exec-hero{margin:16px 0 12px;padding:20px;background:#f0f7f3;border:1px solid #d1e1d7;border-radius:10px;text-align:center}
+.v70-exec-label{font-size:16px;font-weight:700}.v70-exec-value{display:block;font-size:42px;line-height:1.4;color:#185849;direction:ltr}
+.v70-exec-track{height:13px;background:#dce8e1;border-radius:10px;overflow:hidden;margin:10px 0 0;direction:rtl}
+.v70-exec-fill{height:100%;background:#19604f;border-radius:10px}
+.v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v70-exec-metrics div{text-align:center;padding:14px 8px}.v70-exec-metrics dd{font-size:24px;color:#185849;line-height:1.3}
+.v70-exec-metrics dt{font-size:13px}.v70-exec-source{margin-top:20px!important;border-top:1px solid #dce8e1;padding-top:10px;color:#52665d;font-size:12px}
+@media screen and (max-width:480px){.v70-exec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-exec-head{padding:12px}.v70-exec-head .v70-title{font-size:20px}}
+@media print{.v70-executive .v70-exec-head{padding:12pt 15pt 10pt;break-inside:avoid}.v70-executive .v70-title{font-size:18pt;border:0}.v70-exec-meta{font-size:10pt}.v70-exec-hero{padding:15pt;break-inside:avoid}.v70-exec-value{font-size:34pt}.v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.v70-exec-metrics dt{font-size:10pt}.v70-exec-metrics dd{font-size:19pt}.v70-exec-metrics div{padding:10pt 5pt}.v70-exec-source{font-size:10pt}.v70-executive{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+`;
+
+export function printLiveEvidenceReport(report,win=window,{mode='full'}={}){
+  if(mode==='archived'&&(!report.approved||!report.snapshot))throw Error('لا تتوافر نسخة اعتماد محفوظة.');
   const popup=win.open('','_blank');
   if(!popup)throw Error('تعذر فتح نافذة الطباعة. يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
   popup.opener=null;
   const doc=popup.document;doc.title=report.title;doc.documentElement.lang='ar';doc.documentElement.dir='rtl';
   el(doc,doc.head,'style',`${css} body{font:15px Arial,sans-serif;margin:18px;color:#183d34}.v70-report{background:white;border:none;padding:0;max-width:794px;margin:0 auto}.v70-report .v70-title{font-size:1.4em;border-bottom:2px solid #185849;padding-bottom:8px}.v70-context{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-context>div:nth-child(-n+2){grid-column:1/-1}.v70-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}@page{size:A4;margin:12mm}@media print{body{margin:0;font-size:10.5pt;line-height:1.45;color:#183d34}.v70-report{max-width:none;margin:0;border:0;border-radius:0}.v70-report .v70-title{font-size:15pt;margin:0 0 5pt;padding-bottom:5pt}.v70-report h4{font-size:11pt;margin:8pt 0 3pt;break-after:avoid}.v70-report p{margin:3pt 0;line-height:1.5;orphans:2;widows:2}.v70-report .v70-note{font-size:9.5pt}.v70-facts{gap:4pt;margin:5pt 0;break-inside:avoid}.v70-facts div{padding:4pt 6pt;border-radius:4pt;break-inside:avoid}.v70-facts dt{font-size:9pt}.v70-facts dd{margin:2pt 0 0;font-size:10.5pt}.v70-metrics dd{font-size:13pt}.v70-warning{padding:4pt 6pt;border:1px solid #dbd0ad;break-inside:avoid}.v70-report a{overflow-wrap:anywhere}button{display:none}.v70-report{print-color-adjust:exact;-webkit-print-color-adjust:exact}}`);
-  const reportRoot=el(doc,doc.body,'main',null,'v70-report');renderReportBody(doc,reportRoot,report);
+  const reportRoot=el(doc,doc.body,'main',null,'v70-report'+(mode==='full'?'':' v70-executive'));
+  if(mode==='full')renderReportBody(doc,reportRoot,report);else{el(doc,doc.head,'style',executiveCss);renderAchievementReport(doc,reportRoot,report,{archived:mode==='archived'});}
   const print=el(doc,doc.body,'button','طباعة / حفظ PDF');print.type='button';print.onclick=()=>popup.print();
   popup.focus();return popup;
 }
@@ -138,6 +192,9 @@ export function mountLiveEvidenceReport(parent,report,{onError,expanded=false,on
   root.open=expanded;
   if(onToggle)root.addEventListener('toggle',()=>onToggle(root.open));
   renderReportBody(doc,root,report);
-  const print=el(doc,root,'button','طباعة / حفظ PDF');print.type='button';print.onclick=()=>{try{printLiveEvidenceReport(report);}catch(err){if(onError)onError(err);else el(doc,root,'p',err.message,'v70-warning');}};
+  const printButton=(label,mode)=>{const print=el(doc,root,'button',label);print.type='button';print.onclick=()=>{try{printLiveEvidenceReport(report,window,{mode});}catch(err){if(onError)onError(err);else el(doc,root,'p',err.message,'v70-warning');}};};
+  printButton('تقرير الإنجاز / حفظ PDF','live');
+  if(report.approved&&report.snapshot)printButton('تقرير الإنجاز وقت الاعتماد','archived');
+  printButton('طباعة التفاصيل الداخلية','full');
   return root;
 }
