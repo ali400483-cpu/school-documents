@@ -3,6 +3,7 @@
 BEGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE anonymous NOLOGIN;
+CREATE ROLE anon NOLOGIN;
 CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('fixture.uid',true),'')::uuid
@@ -103,6 +104,26 @@ DO $$DECLARE a jsonb; sources jsonb; row_a jsonb; unverified jsonb; s constant u
  BEGIN PERFORM public.sd_tamkeen_ethics_report_v685(s); RAISE EXCEPTION 'Unmanaged administrator allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
  PERFORM set_config('fixture.uid','',true);
  BEGIN PERFORM public.sd_tamkeen_ethics_report_v685(s); RAISE EXCEPTION 'Anonymous user allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
+END$$;
+RESET ROLE;
+-- The baseline guard must reject modified definitions before any attempted overwrite.
+DO $$ BEGIN
+ IF md5(replace((SELECT prosrc FROM pg_proc WHERE oid='public.sd_tamkeen_ethics_report_v685(uuid,text)'::regprocedure),chr(13),''))='25296de6032b1c8f79ea1f9fa86a808a' THEN RAISE EXCEPTION 'Fixture must contain the revised definition before rollback'; END IF;
+END$$;
+\ir ../database/v70.2-rollback.review.sql
+\ir ../database/v70.2-preflight.review.sql
+-- Rollback must restore old behavior while retaining all link configuration for later re-review.
+DO $$BEGIN
+ IF (SELECT official_report_url FROM public.sd_tamkeen_live_sources_v685 WHERE id='00000000-0000-0000-0000-000000000301') IS DISTINCT FROM 'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics' THEN RAISE EXCEPTION 'Rollback lost configured source URL'; END IF;
+ IF has_function_privilege('anon','public.sd_tamkeen_sources_v685(uuid)','EXECUTE') OR has_table_privilege('authenticated','public.sd_tamkeen_live_sources_v685','UPDATE') THEN RAISE EXCEPTION 'Rollback widened permissions'; END IF;
+END$$;
+SET LOCAL ROLE authenticated;
+DO $$DECLARE a jsonb; old_sources jsonb; s constant uuid:='00000000-0000-0000-0000-000000000001';BEGIN
+ PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000201',true);
+ a:=public.sd_tamkeen_ethics_report_v685(s);
+ IF (a->>'total_teachers')::int IS DISTINCT FROM 3 OR (a->>'completed')::int IS DISTINCT FROM 1 OR a ? 'admin_followup' THEN RAISE EXCEPTION 'Rollback did not restore baseline report'; END IF;
+ old_sources:=public.sd_tamkeen_sources_v685(s);
+ IF jsonb_array_length(old_sources) IS DISTINCT FROM 3 OR EXISTS(SELECT 1 FROM jsonb_array_elements(old_sources) WHERE value ? 'report_url') THEN RAISE EXCEPTION 'Rollback did not restore baseline source behavior'; END IF;
 END$$;
 RESET ROLE;
 ROLLBACK;

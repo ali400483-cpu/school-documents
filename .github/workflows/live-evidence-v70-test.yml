@@ -9,6 +9,9 @@ on:
       - 'tests/v70.1-ethics-report-synthetic.sql'
       - 'database/v70.1-ethics-report-details.review.sql'
       - 'database/v70.2-verified-source-links.review.sql'
+      - 'database/v70.2-preflight.review.sql'
+      - 'database/v70.2-rollback.review.sql'
+      - 'docs/v70.2-release-runbook.md'
       - '.github/workflows/live-evidence-v70-test.yml'
   workflow_dispatch:
 permissions:
