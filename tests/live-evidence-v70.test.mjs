@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup,verifiedCharterLink} from '../live-evidence-v70.mjs';
+import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup,verifiedCharterLink,renderAchievementReport} from '../live-evidence-v70.mjs';
 
 const source={source_type:'ethics_report',title:'السلوك الوظيفي',description:'الإقرارات الموثقة',report:{scope:'admin',cycle:'first-cycle',total_teachers:45,completed:19,in_progress:3,remaining:26,not_started:23,completion_rate:42.22,generated_at:'2026-12-30T05:00:00Z'}};
 const input={source,match:{match_reason:'ارتباط بالإقرارات',missing_requirements:'استكمال الإقرارات'},element:{title:'مثال تعليمي'},schoolName:'مدرسة اختبار',readAt:'2026-12-30'};
@@ -125,4 +125,34 @@ test('V70.3 print does not invent dates or cycle labels',()=>{
  renderReportBody(doc,root,buildLiveEvidenceReport({...input,source:{...source,report:{cycle:'custom-cycle',generated_at:'not-a-date'}}}));
  const values=root.children.find(x=>x.className==='v70-facts v70-context').children.map(x=>x.children[1].textContent);
  assert.equal(values[3],'custom-cycle');assert.equal(values[4],'not-a-date');
+});
+
+function executiveFixture(){
+ const doc={createElement(tag){return {tag,children:[],textContent:'',style:{},setAttribute(){},append(n){this.children.push(n)}}}};
+ return {doc,root:doc.createElement('main')};
+}
+function allText(n){return [n.textContent,...n.children.flatMap(c=>[allText(c)])].join(' ');}
+test('V70.4 executive report contains achievements and omits internal diagnostics without altering report',()=>{
+ const {doc,root}=executiveFixture();
+ const report=buildLiveEvidenceReport({...input,link:{status:'pending',review_notes:'PRIVATE_REVIEW'}});
+ renderAchievementReport(doc,root,report);
+ const text=allText(root);
+ for(const value of ['45','19','3','23','26','42.22%','الدورة الأولى','بانتظار المراجعة والاعتماد'])assert.ok(text.includes(value),value);
+ for(const value of ['PRIVATE_REVIEW','صلة الشاهد بالعنصر','متطلبات الاستكمال','لا تتوافر نسخة','لم يزوّد المصدر','شاهد داعم','first-cycle'])assert.ok(!text.includes(value),value);
+ assert.equal(report.reviewNotes,'PRIVATE_REVIEW');assert.equal(report.metrics.completed,19);
+});
+test('V70.4 approved executive print uses saved metrics only, never live values',()=>{
+ const {doc,root}=executiveFixture();
+ const report=buildLiveEvidenceReport({...input,link:{status:'approved',approved_at:'2026-12-29T05:00:00Z',approved_snapshot:{scope:'admin',total_teachers:45,completed:10,completion_rate:22.22}}});
+ renderAchievementReport(doc,root,report,{archived:true});
+ const text=allText(root);
+ assert.match(text,/22\.22%/);assert.doesNotMatch(text,/42\.22%/);assert.match(text,/وقت|عند الاعتماد/);assert.doesNotMatch(text,/2026\/12\/30|الدورة الأولى/);
+ assert.throws(()=>renderAchievementReport(doc,root,buildLiveEvidenceReport(input),{archived:true}),/لا تتوافر/);
+});
+test('V70.4 incomplete or inconsistent source data is never replaced by a made-up progress bar',()=>{
+ const {doc,root}=executiveFixture();
+ const report=buildLiveEvidenceReport({...input,source:{...source,report:{total_teachers:45,completed:50,completion_rate:110}}});
+ renderAchievementReport(doc,root,report);
+ assert.match(allText(root),/110%/);assert.match(allText(root),/تحتاج تحققًا|يتجاوز الإجمالي|لا تطابق/);
+ assert.ok(!JSON.stringify(root).includes('v70-exec-fill'));
 });
