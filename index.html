@@ -307,7 +307,7 @@ async function tamkeenPicker(e,schoolId,standard=null){
  const live=node('section',null,b);node('h3','الشواهد الحية المطابقة للعنصر',live);
  const liveStatus=node('p','جارٍ قراءة التقرير المباشر…',live);const liveBody=node('div',null,live);
  // V70 pilot: an optional, read-only live report. The existing picker remains the fallback.
- const v70ReportModule=import('./live-evidence-v70.mjs?v=70.5.1').catch(()=>null);
+ const v70ReportModule=import('./live-evidence-v70.mjs?v=70.6.0').catch(()=>null);
  const v70Expanded=new Map();
  let refreshing=false, timer=null;
  async function refreshLive(){
@@ -341,7 +341,25 @@ async function tamkeenPicker(e,schoolId,standard=null){
     // V70: display only fields supplied by the existing authorized RPC; preserve the review workflow.
     const reportModule=await v70ReportModule;
     if(!d.isConnected)return;
-    if(reportModule){try{const reportKey=String(m.source_id)+'|'+String(x.source_type);const report=reportModule.buildLiveEvidenceReport({source:x,match:m,element:contextElement,schoolName:school?.id===schoolId?school.name:null,link:l,readAt:new Date().toLocaleString('ar-SA')});reportModule.mountLiveEvidenceReport(panel,report,{expanded:v70Expanded.get(reportKey)===true,onToggle:open=>v70Expanded.set(reportKey,open),onError:err=>node('p',err.message,panel)});}catch(err){node('p','تعذر عرض التقرير المتكامل؛ تبقى بيانات الشاهد الأصلية متاحة.',panel).className='bridge-meta';}}
+    if(reportModule){try{const reportKey=String(m.source_id)+'|'+String(x.source_type);const report=reportModule.buildLiveEvidenceReport({source:x,match:m,element:contextElement,schoolName:school?.id===schoolId?school.name:null,link:l,readAt:new Date().toLocaleString('ar-SA')});reportModule.mountLiveEvidenceReport(panel,report,{expanded:v70Expanded.get(reportKey)===true,onToggle:open=>v70Expanded.set(reportKey,open),onError:err=>node('p',err.message,panel)});
+      if(l?.pdf_archive_available===true&&l.status==='approved'&&l.approved_snapshot&&data.can_approve&&x.source_type==='ethics_report'){
+       const box=node('div',null,panel),msg=node('p','',box);msg.setAttribute('role','status');
+       const archive=btn(box,'حفظ نسخة PDF مباشرة في الوثائق',async()=>{
+        if(!d.isConnected||school?.id!==schoolId||!editable||publicView||!user)return;
+        archive.disabled=true;msg.textContent='جارٍ تجهيز نسخة الاعتماد المحفوظة…';
+        try{
+         const saved=await reportModule.archiveApprovedEvidence({db,schoolId,linkId:l.id,source:x,element:contextElement,schoolName:school.name});
+         if(!d.isConnected||school?.id!==schoolId)return;
+         msg.textContent=saved.existing?'نسخة PDF محفوظة مسبقًا.':'حُفظت نسخة PDF ضمن الشاهد المعتمد دون احتساب شاهد إضافي.';
+         const open=btn(box,'فتح نسخة PDF المحفوظة',async()=>{
+          if(!d.isConnected||school?.id!==schoolId||!editable||!user)return;
+          const result=check(await db.storage.from('sd-live-evidence-pdf').createSignedUrl(saved.filePath,300));const target=url(result?.signedUrl);
+          if(!target)throw Error('تعذر فتح نسخة PDF المحفوظة.');
+          open.hidden=true;const link=node('a','فتح الملف الآن',box);link.href=target;link.target='_blank';link.rel='noopener noreferrer';
+         });open.className='secondary';
+        }catch(err){msg.textContent='تعذر حفظ PDF: '+(err?.message||String(err));archive.disabled=false;}
+       });archive.className='bridge-primary';
+      }}catch(err){node('p','تعذر عرض التقرير المتكامل؛ تبقى بيانات الشاهد الأصلية متاحة.',panel).className='bridge-meta';}}
     if(l){node('p','حالة الشاهد: '+({pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',revision_required:'يحتاج استكمالًا'}[l.status]||l.status),panel);if(l.review_notes)node('p',l.review_notes,panel);if(l.approved_snapshot)node('p','نسبة الاستكمال وقت الاعتماد: '+l.approved_snapshot.completion_rate+'%',panel);if(data.can_approve&&['pending','revision_required'].includes(l.status)){const notes=node('textarea',null,panel);notes.placeholder='ملاحظات المراجعة';for(const [status,label] of [['approved','اعتماد وربط بالوثائق'],['revision_required','طلب استكمال'],['rejected','رفض']])btn(panel,label,async()=>{const result=check(await db.rpc('sd_tamkeen_review_snapshot_v685',{...args,p_link_id:l.id,p_status:status,p_notes:notes.value}));if(!result.success)throw Error('لم يتم تحديث الشاهد');const hub=sdActiveEvidenceHub(e,schoolId);if(hub)d.close();await sdRefreshEvidence(e,schoolId,status==='approved'?'تم اعتماد الشاهد الحي للربط؛ يمكنك إضافة شواهد أخرى.':'تم تحديث حالة الشاهد الحي؛ يمكنك متابعة المراجعة أو الإضافة.');if(!hub)await refreshLive();});}}
     else if(m.can_nominate)btn(panel,'ترشيح للإرفاق بالوثائق',async()=>{if(!match.ai&&sdAIPeek(contextElement,schoolId)&&!confirm('لم يرشح الذكاء هذا المصدر، هل تحققت من محتوى التقرير وصلته بأمثلة وتفاصيل المؤشر؟'))return;check(await db.rpc('sd_tamkeen_nominate_live_v685',{...args,p_element_id:e.id,p_source_id:m.source_id}));const hub=sdActiveEvidenceHub(e,schoolId);if(hub){d.close();await sdRefreshEvidence(e,schoolId,'تم ترشيح الشاهد الحي بانتظار الاعتماد؛ يمكنك متابعة الإضافة أو العودة لمراجعته.');}else await refreshLive();});
    }
