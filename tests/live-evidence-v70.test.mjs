@@ -176,3 +176,18 @@ test('V70.5 archived report never substitutes live practice for missing historic
  const approved=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report,practice_sample:practiceSample}}});
  const old=executiveFixture();renderAchievementReport(old.doc,old.root,approved,{archived:true});assert.match(allText(old.root),/محفوظ ضمن بيانات الاعتماد/);
 });
+
+test('V70.5 ministry reference is distinct from source route and only added to archived print when stored',()=>{
+ const current=buildLiveEvidenceReport(input);
+ assert.equal(current.sourceUrl,null);
+ assert.equal(new URL(current.officialReference.url).hostname,'www.moe.gov.sa');
+ const {doc,root}=executiveFixture();renderAchievementReport(doc,root,current);
+ assert.match(allText(root),/المرجع الرسمي/);
+ const old=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report}}});
+ const a=executiveFixture();renderAchievementReport(a.doc,a.root,old,{archived:true});assert.doesNotMatch(allText(a.root),/المرجع الرسمي/);
+ const ref={url:current.officialReference.url,decision_date:current.officialReference.decisionDate};
+ const saved=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report,official_charter_reference:ref}}});
+ const b=executiveFixture();renderAchievementReport(b.doc,b.root,saved,{archived:true});assert.match(allText(b.root),/المرجع الرسمي/);
+ const unsafe=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report,official_charter_reference:{...ref,url:'https://example.invalid/'}}}});
+ assert.equal(unsafe.snapshotOfficialReference,null);
+});
