@@ -307,7 +307,7 @@ async function tamkeenPicker(e,schoolId,standard=null){
  const live=node('section',null,b);node('h3','الشواهد الحية المطابقة للعنصر',live);
  const liveStatus=node('p','جارٍ قراءة التقرير المباشر…',live);const liveBody=node('div',null,live);
  // V70 pilot: an optional, read-only live report. The existing picker remains the fallback.
- const v70ReportModule=import('./live-evidence-v70.mjs?v=70.4.0').catch(()=>null);
+ const v70ReportModule=import('./live-evidence-v70.mjs?v=70.5.0').catch(()=>null);
  const v70Expanded=new Map();
  let refreshing=false, timer=null;
  async function refreshLive(){
