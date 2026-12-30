@@ -76,8 +76,13 @@ function el(doc, parent, tag, value, className) {
   if(className) n.className=className; parent.append(n); return n;
 }
 
-function addFacts(doc,parent,rows) {
-  const dl=el(doc,parent,'dl',null,'v70-facts');
+function formatTimestamp(value){
+  // Only convert unambiguous zoned ISO timestamps; preserve other source values.
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)||!Number.isFinite(Date.parse(value)))return value;
+  return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(value))+' (بتوقيت السعودية)';
+}
+function addFacts(doc,parent,rows,kind='') {
+  const dl=el(doc,parent,'dl',null,'v70-facts'+(kind?' '+kind:''));
   for(const [label,value] of rows){const pair=el(doc,dl,'div');el(doc,pair,'dt',label);el(doc,pair,'dd',value);}
   return dl;
 }
@@ -85,9 +90,9 @@ function addFacts(doc,parent,rows) {
 export function renderReportBody(doc,parent,report) {
   el(doc,parent,'h3',report.title,'v70-title');
   el(doc,parent,'p','تمكين معلم · تقرير حي · '+report.status,'v70-status');
-  addFacts(doc,parent,[['المدرسة',report.schoolName],['العنصر',report.element],['نطاق التقرير',report.scope],['الدورة',report.cycle],['وقت إنشاء بيانات المصدر',report.generatedAt],['آخر قراءة من المصدر',report.readAt]]);
+  addFacts(doc,parent,[['المدرسة',report.schoolName],['العنصر',report.element],['نطاق التقرير',report.scope],['الدورة',report.cycle==='first-cycle'?'الدورة الأولى':report.cycle],['وقت إنشاء بيانات المصدر',formatTimestamp(report.generatedAt)],['آخر قراءة من المصدر',formatTimestamp(report.readAt)]],'v70-context');
   el(doc,parent,'h4','الإنجاز الموثق في تمكين');
-  addFacts(doc,parent,report.metrics.rows);
+  addFacts(doc,parent,report.metrics.rows,'v70-metrics');
   if(report.ethics)el(doc,parent,'p','يُحتسب الإقرار مكتملًا عند إرسال المعلم إقراره الذاتي مع توثيق وقت الإقرار والإرسال. لا يعني ذلك وجود توقيع إلكتروني مستقل.','v70-note');
   for(const issue of report.metrics.issues)el(doc,parent,'p',issue,'v70-warning');
   el(doc,parent,'h4','صلة الشاهد بالعنصر');
@@ -104,10 +109,10 @@ export function renderReportBody(doc,parent,report) {
   el(doc,parent,'h4','متطلبات الاستكمال');el(doc,parent,'p',report.missingRequirements);
   el(doc,parent,'h4','حالة الإرفاق والمراجعة');el(doc,parent,'p',report.status);
   if(report.reviewNotes!==missing)el(doc,parent,'p','ملاحظات المراجعة: '+report.reviewNotes);
-  if(report.snapshot){el(doc,parent,'h4','نسخة البيانات عند الاعتماد');el(doc,parent,'p','تظل مستقلة عن القراءة الحية.');addFacts(doc,parent,report.snapshot.rows);if(report.snapshotAdmin){el(doc,parent,'h4','المتابعة الإدارية وقت الاعتماد');addFacts(doc,parent,report.snapshotAdmin.rows);}if(report.approvedAt!==missing)el(doc,parent,'p','وقت الاعتماد: '+report.approvedAt);}
+  if(report.snapshot){el(doc,parent,'h4','نسخة البيانات عند الاعتماد');el(doc,parent,'p','تظل مستقلة عن القراءة الحية.');addFacts(doc,parent,report.snapshot.rows,'v70-metrics');if(report.snapshotAdmin){el(doc,parent,'h4','المتابعة الإدارية وقت الاعتماد');addFacts(doc,parent,report.snapshotAdmin.rows);}if(report.approvedAt!==missing)el(doc,parent,'p','وقت الاعتماد: '+formatTimestamp(report.approvedAt));}
   else el(doc,parent,'p','لا تتوافر نسخة اعتماد محفوظة لهذا الشاهد بعد.','v70-note');
   el(doc,parent,'h4','المصدر الأصلي');
-  if(report.sourceUrl){const a=el(doc,parent,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';if(report.sourceLinkVerifiedAt)el(doc,parent,'p','تم التحقق من الرابط: '+report.sourceLinkVerifiedAt,'v70-note');}
+  if(report.sourceUrl){const a=el(doc,parent,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';if(report.sourceLinkVerifiedAt)el(doc,parent,'p','تم التحقق من الرابط: '+formatTimestamp(report.sourceLinkVerifiedAt),'v70-note');}
   else el(doc,parent,'p','لم يزوّد المصدر الحالي التقرير برابط مباشر موثّق؛ لا يُنشأ رابط افتراضي.','v70-note');
   return parent;
 }
@@ -119,7 +124,7 @@ export function printLiveEvidenceReport(report,win=window){
   if(!popup)throw Error('تعذر فتح نافذة الطباعة. يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
   popup.opener=null;
   const doc=popup.document;doc.title=report.title;doc.documentElement.lang='ar';doc.documentElement.dir='rtl';
-  el(doc,doc.head,'style',`${css} body{font:15px Arial,sans-serif;margin:18px;color:#183d34}.v70-report{background:white;border:none;padding:0}@page{size:A4;margin:15mm}@media print{button{display:none}.v70-facts div{break-inside:avoid}h4{break-after:avoid}}`);
+  el(doc,doc.head,'style',`${css} body{font:15px Arial,sans-serif;margin:18px;color:#183d34}.v70-report{background:white;border:none;padding:0;max-width:794px;margin:0 auto}.v70-report .v70-title{font-size:1.4em;border-bottom:2px solid #185849;padding-bottom:8px}.v70-context{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-context>div:nth-child(-n+2){grid-column:1/-1}.v70-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}@page{size:A4;margin:12mm}@media print{body{margin:0;font-size:10.5pt;line-height:1.45;color:#183d34}.v70-report{max-width:none;margin:0;border:0;border-radius:0}.v70-report .v70-title{font-size:15pt;margin:0 0 5pt;padding-bottom:5pt}.v70-report h4{font-size:11pt;margin:8pt 0 3pt;break-after:avoid}.v70-report p{margin:3pt 0;line-height:1.5;orphans:2;widows:2}.v70-report .v70-note{font-size:9.5pt}.v70-facts{gap:4pt;margin:5pt 0;break-inside:avoid}.v70-facts div{padding:4pt 6pt;border-radius:4pt;break-inside:avoid}.v70-facts dt{font-size:9pt}.v70-facts dd{margin:2pt 0 0;font-size:10.5pt}.v70-metrics dd{font-size:13pt}.v70-warning{padding:4pt 6pt;border:1px solid #dbd0ad;break-inside:avoid}.v70-report a{overflow-wrap:anywhere}button{display:none}.v70-report{print-color-adjust:exact;-webkit-print-color-adjust:exact}}`);
   const reportRoot=el(doc,doc.body,'main',null,'v70-report');renderReportBody(doc,reportRoot,report);
   const print=el(doc,doc.body,'button','طباعة / حفظ PDF');print.type='button';print.onclick=()=>popup.print();
   popup.focus();return popup;
