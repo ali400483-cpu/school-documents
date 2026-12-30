@@ -54,6 +54,15 @@ export function adminFollowup(raw = {}) {
 }
 
 // A trusted source must explicitly supply this proof. Never synthesize from totals.
+// Public Ministry reference, not a Tamkeen report link and not a stored attachment.
+const charterReference=Object.freeze({
+  title:'مدونة قواعد السلوك الوظيفي وأخلاقيات الوظيفة لشاغلي الوظائف التعليمية',
+  url:'https://www.moe.gov.sa/media/uploads/d3/d36cf3cc192042786adf084658028366a5e663150a4b9adf9ac45bebd8de5308.pdf',
+  decisionDate:'1447/2/3هـ'
+});
+function archivedCharterReference(raw={}){
+  return raw?.official_charter_reference?.url===charterReference.url&&raw.official_charter_reference.decision_date===charterReference.decisionDate?{...charterReference}:null;
+}
 export function verifiedPracticeSample(raw={}){
   const p=raw?.practice_sample;
   if(raw?.scope!=='admin'||number(raw.completed)===null||number(raw.completed)<1||!p||p.schema_version!==1||
@@ -78,6 +87,8 @@ export function buildLiveEvidenceReport({source={}, match={}, element={}, school
     metrics, adminFollowup:adminFollowup(raw), status, reviewNotes:clean(link?.review_notes), snapshot, approvedAt, sourceLinkVerifiedAt:verifiedLink?.verifiedAt||null,
     snapshotAdmin:link?.approved_snapshot ? adminFollowup(link.approved_snapshot) : null,
     approved:link?.status==='approved', snapshotScope:scopeLabels[link?.approved_snapshot?.scope]||missing, snapshotCycle:clean(link?.approved_snapshot?.cycle), snapshotGeneratedAt:clean(link?.approved_snapshot?.generated_at),
+    officialReference:ethics?{...charterReference}:null,
+    snapshotOfficialReference:ethics?archivedCharterReference(link?.approved_snapshot||{}):null,
     practiceSample:ethics?verifiedPracticeSample(raw):null,
     snapshotPractice:ethics?verifiedPracticeSample(link?.approved_snapshot||{}):null,
     ethics,
@@ -125,6 +136,7 @@ export function renderReportBody(doc,parent,report) {
   if(report.snapshot){el(doc,parent,'h4','نسخة البيانات عند الاعتماد');el(doc,parent,'p','تظل مستقلة عن القراءة الحية.');addFacts(doc,parent,report.snapshot.rows,'v70-metrics');if(report.snapshotAdmin){el(doc,parent,'h4','المتابعة الإدارية وقت الاعتماد');addFacts(doc,parent,report.snapshotAdmin.rows);}if(report.approvedAt!==missing)el(doc,parent,'p','وقت الاعتماد: '+formatTimestamp(report.approvedAt));}
   else el(doc,parent,'p','لا تتوافر نسخة اعتماد محفوظة لهذا الشاهد بعد.','v70-note');
   if(report.ethics){const practice=el(doc,parent,'details',null,'v70-practice-preview');el(doc,practice,'summary','شاهد الممارسة الفعلية');if(report.practiceSample)renderPracticeAnnex(doc,practice,report.practiceSample);else el(doc,practice,'p','لم يزوّد المصدر بنموذج ممارسة مكتمل قابل للإرفاق.','v70-note');}
+  if(report.officialReference)renderOfficialReference(doc,parent,report.officialReference);
   el(doc,parent,'h4','المصدر الأصلي');
   if(report.sourceUrl){const a=el(doc,parent,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';if(report.sourceLinkVerifiedAt)el(doc,parent,'p','تم التحقق من الرابط: '+formatTimestamp(report.sourceLinkVerifiedAt),'v70-note');}
   else el(doc,parent,'p','لم يزوّد المصدر الحالي التقرير برابط مباشر موثّق؛ لا يُنشأ رابط افتراضي.','v70-note');
@@ -134,6 +146,12 @@ export function renderReportBody(doc,parent,report) {
 const css = `.v70-report{direction:rtl;text-align:right;color:inherit;padding:12px;background:#f4f8f6;border:1px solid #bed5cb;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.v70-report h3,.v70-report h4{margin:16px 0 7px;color:#185849}.v70-report p{margin:6px 0;line-height:1.7}.v70-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0}.v70-facts div{min-width:0;background:white;border:1px solid #dce8e1;border-radius:8px;padding:10px}.v70-facts dt{font-size:.85em;color:#47645a}.v70-facts dd{font-weight:700;margin:5px 0 0}.v70-status{font-weight:700}.v70-warning{background:#fff4dc;color:#76511b;padding:8px;border-radius:6px}.v70-note{color:#53675e;font-size:.9em}.v70-report a{color:#145f4c;text-decoration:underline}.v70-report summary{cursor:pointer;font-weight:700;color:#145f4c}.v70-report button{margin-top:10px}`;
 
 
+function renderOfficialReference(doc,parent,reference){
+  const area=el(doc,parent,'section',null,'v70-official-reference');
+  el(doc,area,'h4','المرجع الرسمي — وزارة التعليم');
+  const a=el(doc,area,'a',reference.title);a.href=reference.url;a.target='_blank';a.rel='noopener noreferrer';
+  el(doc,area,'p','تاريخ القرار: '+reference.decisionDate+' · رابط الوثيقة المنشورة (PDF)','v70-note');
+}
 function renderPracticeAnnex(doc,parent,sample,{archived=false}={}){
   const annex=el(doc,parent,'section',null,'v70-practice-annex');
   el(doc,annex,'p','تمكين معلم | إثبات الممارسة','v70-exec-school');
@@ -174,6 +192,8 @@ export function renderAchievementReport(doc,parent,report,{archived=false}={}){
   if(followup){el(doc,parent,'h4','الإنجاز في المتابعة الإدارية');addFacts(doc,parent,followup.rows,'v70-exec-metrics');for(const issue of followup.issues)el(doc,parent,'p',issue,'v70-warning');}
   if(!archived&&report.sourceUrl){const a=el(doc,parent,'a','المصدر: التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';}
   else el(doc,parent,'p','المصدر: تمكين معلم','v70-exec-source');
+  const reference=archived?report.snapshotOfficialReference:report.officialReference;
+  if(reference)renderOfficialReference(doc,parent,reference);
   const practice=archived?report.snapshotPractice:report.practiceSample;
   if(practice)renderPracticeAnnex(doc,parent,practice,{archived});
   return parent;
@@ -190,7 +210,7 @@ const executiveCss=`
 .v70-exec-track{height:13px;background:#dce8e1;border-radius:10px;overflow:hidden;margin:10px 0 0;direction:rtl}
 .v70-exec-fill{height:100%;background:#19604f;border-radius:10px}
 .v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v70-exec-metrics div{text-align:center;padding:14px 8px}.v70-exec-metrics dd{font-size:24px;color:#185849;line-height:1.3}
-.v70-practice-annex{margin-top:24px;border-top:3px solid #19604f;padding-top:14px}.v70-practice-annex .v70-title{font-size:20px}.v70-practice-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-practice-facts dd{color:#185849;font-size:18px}.v70-exec-metrics dt{font-size:13px}.v70-exec-source{margin-top:20px!important;border-top:1px solid #dce8e1;padding-top:10px;color:#52665d;font-size:12px}
+.v70-official-reference{margin-top:14px;border:1px solid #dce8e1;border-radius:8px;padding:10px;break-inside:avoid}.v70-official-reference h4{margin-top:0}.v70-practice-annex{margin-top:24px;border-top:3px solid #19604f;padding-top:14px}.v70-practice-annex .v70-title{font-size:20px}.v70-practice-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-practice-facts dd{color:#185849;font-size:18px}.v70-exec-metrics dt{font-size:13px}.v70-exec-source{margin-top:20px!important;border-top:1px solid #dce8e1;padding-top:10px;color:#52665d;font-size:12px}
 @media screen and (max-width:480px){.v70-exec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-exec-head{padding:12px}.v70-exec-head .v70-title{font-size:20px}}
 @media print{.v70-executive .v70-practice-annex{break-before:page;border-top:4pt solid #19604f;margin:0;padding-top:12pt}.v70-executive .v70-practice-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-executive .v70-practice-facts dd{font-size:15pt}.v70-executive .v70-exec-head{padding:12pt 15pt 10pt;break-inside:avoid}.v70-executive .v70-title{font-size:18pt;border:0}.v70-exec-meta{font-size:10pt}.v70-exec-hero{padding:15pt;break-inside:avoid}.v70-exec-value{font-size:34pt}.v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.v70-exec-metrics dt{font-size:10pt}.v70-exec-metrics dd{font-size:19pt}.v70-exec-metrics div{padding:10pt 5pt}.v70-exec-source{font-size:10pt}.v70-executive{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 `;
