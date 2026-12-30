@@ -311,10 +311,27 @@ async function tamkeenPicker(e,schoolId,standard=null){
  const v70Expanded=new Map();
  let refreshing=false, timer=null;
  async function refreshLive(){
-  if(refreshing||!d.isConnected)return;refreshing=true;
+  if(refreshing||!d.isConnected)return;
+  refreshing=true;
+  liveStatus.textContent='جارٍ تحديث التقرير...';
+  const readWithTimeout=async(query)=>{
+   const controller=new AbortController();
+   let timeout;
+   try{
+    return await Promise.race([
+     Promise.resolve(query.abortSignal(controller.signal)),
+     new Promise((_,reject)=>{
+      timeout=setTimeout(()=>{
+       controller.abort();
+       reject(Error('انتهت مهلة قراءة المصدر'));
+      },12000);
+     })
+    ]);
+   }finally{clearTimeout(timeout);}
+  };
   try{
-   const matches=check(await db.rpc('sd_tamkeen_element_matches_v685',{...args,p_element_id:e.id}));
-   const links=check(await db.rpc('sd_tamkeen_live_links_v685',{...args,p_element_id:e.id}));
+   const matches=check(await readWithTimeout(db.rpc('sd_tamkeen_element_matches_v685',{...args,p_element_id:e.id})));
+   const links=check(await readWithTimeout(db.rpc('sd_tamkeen_live_links_v685',{...args,p_element_id:e.id})));
    if(!d.isConnected)return;
    liveBody.replaceChildren();liveStatus.textContent='آخر قراءة: '+new Date().toLocaleString('ar-SA');
    if(!matches.length)node('p','لا توجد مطابقة حية محفوظة للعنصر المحدد أعلاه. راجع الترشيحات الأولية أدناه؛ عدم وجود مطابقة لا يعني عدم وجود شاهد.',liveBody);
