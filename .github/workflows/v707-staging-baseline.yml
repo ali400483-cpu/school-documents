@@ -1,0 +1,19 @@
+name: V70.7 staging baseline contract
+on:
+  pull_request:
+    paths:
+      - 'docs/v70.7-staging-baseline.json'
+      - 'database/v70.7-staging-catalog.readonly.sql'
+      - 'scripts/check-v707-staging-baseline.mjs'
+      - 'tests/v707-staging-baseline.test.mjs'
+      - '.github/workflows/v707-staging-baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify baseline contract fails closed on missing schema or permission drift
+        run: node --test tests/v707-staging-baseline.test.mjs
