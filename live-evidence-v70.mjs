@@ -63,13 +63,18 @@ const charterReference=Object.freeze({
 function archivedCharterReference(raw={}){
   return raw?.official_charter_reference?.url===charterReference.url&&raw.official_charter_reference.decision_date===charterReference.decisionDate?{...charterReference}:null;
 }
-export function verifiedPracticeSample(raw={}){
+export function forwardedTeacherCount(raw={}){
+  if(raw.scope!=='admin')return null;
+  const n=number(raw.teacher_forwarded_count),completed=number(raw.completed);
+  return Number.isInteger(n)&&Number.isInteger(completed)&&n<=completed?n:null;
+}
+function verifiedPracticeSample(raw={}){
   const p=raw?.practice_sample;
   if(raw?.scope!=='admin'||number(raw.completed)===null||number(raw.completed)<1||!p||p.schema_version!==1||
      p.kind!=='redacted_completed_acknowledgement'||typeof raw.cycle!=='string'||!raw.cycle.trim()||p.cycle!==raw.cycle||
      p.read_domains!==8||p.answered_items!==64||p.acknowledgement_recorded!==true||p.submission_recorded!==true)return null;
   // Explicit allowlist; do not retain unrecognized identity, grade, note or timestamp fields.
-  return {readDomains:p.read_domains,answeredItems:p.answered_items,acknowledgementRecorded:true,submissionRecorded:true};
+  return {readDomains:p.read_domains,answeredItems:p.answered_items,acknowledgementRecorded:true,submissionRecorded:true,...(p.origin==='teacher_account'&&forwardedTeacherCount(raw)>0?{origin:'teacher_account'}:{})};
 }
 
 export function buildLiveEvidenceReport({source={}, match={}, element={}, schoolName, link, readAt}={}) {
@@ -90,6 +95,8 @@ export function buildLiveEvidenceReport({source={}, match={}, element={}, school
     officialReference:ethics?{...charterReference}:null,
     snapshotOfficialReference:ethics?archivedCharterReference(link?.approved_snapshot||{}):null,
     practiceSample:ethics?verifiedPracticeSample(raw):null,
+    teacherForwardedCount:ethics?forwardedTeacherCount(raw):null,
+    snapshotTeacherForwardedCount:ethics?forwardedTeacherCount(link?.approved_snapshot||{}):null,
     snapshotPractice:ethics?verifiedPracticeSample(link?.approved_snapshot||{}):null,
     ethics,
     limitation:'شاهد داعم؛ نسبة استكمال الإقرارات ليست نسبة تحقق المؤشر، ولا يثبت التقرير العنصر بمفرده.' };
@@ -117,6 +124,7 @@ export function renderReportBody(doc,parent,report) {
   addFacts(doc,parent,[['المدرسة',report.schoolName],['العنصر',report.element],['نطاق التقرير',report.scope],['الدورة',report.cycle==='first-cycle'?'الدورة الأولى':report.cycle],['وقت إنشاء بيانات المصدر',formatTimestamp(report.generatedAt)],['آخر قراءة من المصدر',formatTimestamp(report.readAt)]],'v70-context');
   el(doc,parent,'h4','الإنجاز الموثق في تمكين');
   addFacts(doc,parent,report.metrics.rows,'v70-metrics');
+  if(report.teacherForwardedCount!=null)el(doc,parent,'p','المعلمون الذين أرسلوا شاهد الممارسة مباشرة: '+report.teacherForwardedCount,'v70-note');
   if(report.ethics)el(doc,parent,'p','يُحتسب الإقرار مكتملًا عند إرسال المعلم إقراره الذاتي مع توثيق وقت الإقرار والإرسال. لا يعني ذلك وجود توقيع إلكتروني مستقل.','v70-note');
   for(const issue of report.metrics.issues)el(doc,parent,'p',issue,'v70-warning');
   el(doc,parent,'h4','صلة الشاهد بالعنصر');
@@ -157,6 +165,7 @@ function renderPracticeAnnex(doc,parent,sample,{archived=false}={}){
   el(doc,annex,'p','تمكين معلم | إثبات الممارسة','v70-exec-school');
   el(doc,annex,'h3','إقرار الاطلاع والتقييم الذاتي — نموذج مكتمل','v70-title');
   el(doc,annex,'p',archived?'مستخرج من سجل مكتمل محفوظ ضمن بيانات الاعتماد.':'مستخرج من سجل مكتمل فعلي في مصدر التقرير.','v70-exec-subtitle');
+  if(sample.origin==='teacher_account')el(doc,annex,'p','شاهد مقدم مباشرة من حساب معلم مكتمل، دون كشف هويته.','v70-note');
   addFacts(doc,annex,[['مجالات الميثاق التي تم الاطلاع عليها',sample.readDomains+' / 8'],['بنود التقييم الذاتي المستكملة',sample.answeredItems+' / 64'],['الإقرار الإلكتروني','تم الإقرار'],['حالة الإرسال','تم الإرسال']],'v70-practice-facts');
   el(doc,annex,'p','نموذج إثبات مجهّل الهوية من السجل الأصلي، لا يعرض اسم المعلم أو درجاته أو ملاحظاته، ولا يمثل توقيعًا إلكترونيًا مستقلًا.','v70-note');
   return annex;
@@ -187,6 +196,8 @@ export function renderAchievementReport(doc,parent,report,{archived=false}={}){
     const fill=el(doc,track,'div',null,'v70-exec-fill');fill.style.width=metrics.percentage+'%';
   }
   addFacts(doc,parent,metrics.rows.filter(([label])=>label!=='نسبة الاستكمال'),'v70-exec-metrics');
+  const forwarded=archived?report.snapshotTeacherForwardedCount:report.teacherForwardedCount;
+  if(forwarded!=null)el(doc,parent,'p','المعلمون الذين أرسلوا شاهد الممارسة مباشرة: '+forwarded,'v70-note');
   if(report.ethics)el(doc,parent,'p','تُحتسب الإقرارات المكتملة بعد إرسال الإقرار الذاتي للمعلم.','v70-note');
   for(const issue of metrics.issues)el(doc,parent,'p',issue,'v70-warning');
   if(followup){el(doc,parent,'h4','الإنجاز في المتابعة الإدارية');addFacts(doc,parent,followup.rows,'v70-exec-metrics');for(const issue of followup.issues)el(doc,parent,'p',issue,'v70-warning');}
@@ -307,12 +318,14 @@ export async function generateApprovedEvidencePdf(report,doc=document){
   text(p,'نسبة استكمال الإقرارات',{size:30,bold:true,center:true});
   text(p,displayed(m.percentage,'%'),{size:68,bold:true,color:green,center:true});
   facts(p,m.rows.filter(([label])=>label!=='نسبة الاستكمال'));
+  if(report.snapshotTeacherForwardedCount!=null)text(p,'المعلمون الذين أرسلوا شاهد الممارسة مباشرة: '+report.snapshotTeacherForwardedCount,{size:24,color:muted});
   for(const issue of m.issues)text(p,issue,{size:25,color:'#76511b'});
   if(report.snapshotAdmin){text(p,'الإنجاز في المتابعة الإدارية',{size:30,bold:true});facts(p,report.snapshotAdmin.rows);for(const issue of report.snapshotAdmin.issues)text(p,issue,{size:25,color:'#76511b'});}
   line(p);text(p,'المصدر: تمكين معلم — بيانات محفوظة وقت الاعتماد',{size:23,color:muted});
   if(report.snapshotOfficialReference){const top=p.y;text(p,'فتح المدونة الرسمية لوزارة التعليم (PDF) — '+report.snapshotOfficialReference.decisionDate,{size:23,color:green});p.linkRect=[M/W*595.28,(H-p.y)/H*841.89,(W-M)/W*595.28,(H-top)/H*841.89];}
   await save(p);
   if(report.snapshotPractice){const a=make(),v=report.snapshotPractice;header(a,'شاهد الممارسة الفعلية');text(a,'نموذج من سجل إقرار مكتمل محفوظ وقت الاعتماد',{size:30,bold:true,color:green});
+    if(v.origin==='teacher_account')text(a,'شاهد مقدم مباشرة من حساب معلم مكتمل مطموس الهوية.',{size:26,color:green});
     facts(a,[['مجالات الاطلاع',v.readDomains+' / 8'],['بنود التقييم الذاتي',v.answeredItems+' / 64'],['الإقرار','تم الإقرار'],['الإرسال','تم الإرسال']],2);
     text(a,'مستخرج مجهّل الهوية؛ لا يعرض اسم المعلم أو درجاته أو ملاحظاته، ولا يمثل توقيعًا إلكترونيًا مستقلًا.',{size:27,color:muted});await save(a);}
   return buildRasterPdf(pages);
