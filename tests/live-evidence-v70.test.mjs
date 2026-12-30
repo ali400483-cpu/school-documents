@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup,verifiedCharterLink,renderAchievementReport} from '../live-evidence-v70.mjs';
+import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup,verifiedCharterLink,renderAchievementReport,verifiedPracticeSample} from '../live-evidence-v70.mjs';
 
 const source={source_type:'ethics_report',title:'السلوك الوظيفي',description:'الإقرارات الموثقة',report:{scope:'admin',cycle:'first-cycle',total_teachers:45,completed:19,in_progress:3,remaining:26,not_started:23,completion_rate:42.22,generated_at:'2026-12-30T05:00:00Z'}};
 const input={source,match:{match_reason:'ارتباط بالإقرارات',missing_requirements:'استكمال الإقرارات'},element:{title:'مثال تعليمي'},schoolName:'مدرسة اختبار',readAt:'2026-12-30'};
@@ -155,4 +155,24 @@ test('V70.4 incomplete or inconsistent source data is never replaced by a made-u
  renderAchievementReport(doc,root,report);
  assert.match(allText(root),/110%/);assert.match(allText(root),/تحتاج تحققًا|يتجاوز الإجمالي|لا تطابق/);
  assert.ok(!JSON.stringify(root).includes('v70-exec-fill'));
+});
+
+const practiceSample={schema_version:1,kind:'redacted_completed_acknowledgement',cycle:'first-cycle',read_domains:8,answered_items:64,acknowledgement_recorded:true,submission_recorded:true,teacher_id:'PRIVATE_ID',scores:[5],notes:'PRIVATE_NOTE'};
+test('V70.5 sample requires source attestation, admin scope and the same cycle, never inferred from counts',()=>{
+ assert.equal(verifiedPracticeSample(source.report),null);
+ const raw={...source.report,practice_sample:practiceSample};
+ assert.deepEqual(verifiedPracticeSample(raw),{readDomains:8,answeredItems:64,acknowledgementRecorded:true,submissionRecorded:true});
+ for(const invalid of [{...raw,scope:'teacher'},{...raw,completed:0},{...raw,cycle:'another-cycle'},{...raw,practice_sample:{...practiceSample,answered_items:63}},{...raw,practice_sample:{...practiceSample,submission_recorded:false}}])assert.equal(verifiedPracticeSample(invalid),null);
+ const report=buildLiveEvidenceReport({...input,source:{...source,report:raw}});
+ assert.doesNotMatch(JSON.stringify(report),/PRIVATE_ID|PRIVATE_NOTE/);
+ const {doc,root}=executiveFixture();renderAchievementReport(doc,root,report);
+ assert.match(allText(root),/نموذج مكتمل/);assert.match(allText(root),/8 \/ 8/);assert.match(allText(root),/64 \/ 64/);assert.doesNotMatch(allText(root),/PRIVATE_ID|PRIVATE_NOTE/);
+});
+test('V70.5 archived report never substitutes live practice for missing historical proof',()=>{
+ const report=buildLiveEvidenceReport({...input,source:{...source,report:{...source.report,practice_sample:practiceSample}},link:{status:'approved',approved_snapshot:{...source.report}}});
+ assert.ok(report.practiceSample);assert.equal(report.snapshotPractice,null);
+ const {doc,root}=executiveFixture();renderAchievementReport(doc,root,report,{archived:true});
+ assert.doesNotMatch(allText(root),/نموذج مكتمل/);
+ const approved=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report,practice_sample:practiceSample}}});
+ const old=executiveFixture();renderAchievementReport(old.doc,old.root,approved,{archived:true});assert.match(allText(old.root),/محفوظ ضمن بيانات الاعتماد/);
 });
