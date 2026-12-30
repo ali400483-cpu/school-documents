@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup} from '../live-evidence-v70.mjs';
+import {buildLiveEvidenceReport,evidenceMetrics,originalEvidenceUrl,renderReportBody,adminFollowup,verifiedCharterLink} from '../live-evidence-v70.mjs';
 
 const source={source_type:'ethics_report',title:'السلوك الوظيفي',description:'الإقرارات الموثقة',report:{scope:'admin',cycle:'first-cycle',total_teachers:45,completed:19,in_progress:3,remaining:26,not_started:23,completion_rate:42.22,generated_at:'2026-12-30T05:00:00Z'}};
 const input={source,match:{match_reason:'ارتباط بالإقرارات',missing_requirements:'استكمال الإقرارات'},element:{title:'مثال تعليمي'},schoolName:'مدرسة اختبار',readAt:'2026-12-30'};
@@ -45,4 +45,13 @@ test('V70.1 administrator followup only rendered for admin and no scores copied'
 test('V70.1 existing snapshots remain unchanged and admin snapshot kept separately',()=>{
  const result=buildLiveEvidenceReport({...input,source:{...source,report:{...source.report,admin_followup:{submitted:8,draft:3,not_started:34}}},link:{status:'approved',reviewed_at:'2026-12-29',approved_snapshot:{scope:'admin',total_teachers:45,completed:10,completion_rate:22.22,admin_followup:{submitted:2,draft:1,not_started:42}}}});
  assert.equal(result.snapshotAdmin.rows[0][1],'2');assert.equal(result.adminFollowup.rows[0][1],'8');assert.equal(result.approvedAt,'2026-12-29');
+});
+test('V70.2 charter link is shown only with official verified route and verification date',()=>{
+ const url='https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics';
+ assert.equal(buildLiveEvidenceReport({...input,source:{...source,report_url:url}}).sourceUrl,null);
+ const config={report_url:url,report_link_verified_at:'2026-12-30T05:00:00Z'};
+ assert.equal(verifiedCharterLink(config).url,url);
+ assert.equal(buildLiveEvidenceReport({...input,source:{...source,...config}}).sourceUrl,url);
+ for(const u of ['https://tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics','https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics&token=abc','https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=library','https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics&open=ethics'])assert.equal(verifiedCharterLink({...config,report_url:u}),null);
+ assert.equal(verifiedCharterLink({...config,report_link_verified_at:'invalid'}),null);
 });

@@ -17,6 +17,15 @@ export function originalEvidenceUrl(value) {
   } catch { return null; }
 }
 
+export function verifiedCharterLink(source={}) {
+  const at=source.report_link_verified_at;
+  const url=originalEvidenceUrl(source.report_url);
+  if(!url || typeof at!=='string' || !Number.isFinite(Date.parse(at)))return null;
+  const u=new URL(url);
+  if(u.hostname==='tamkeen-schools.com'||u.pathname!=='/'||!/^\?school=[a-z0-9]([a-z0-9-]*[a-z0-9])?&open=ethics$/.test(u.search))return null;
+  return {url,verifiedAt:at};
+}
+
 export function evidenceMetrics(raw = {}) {
   const total = number(raw.total_teachers), completed = number(raw.completed),
     inProgress = number(raw.in_progress), remaining = number(raw.remaining), notStarted = number(raw.not_started), percentage = number(raw.completion_rate);
@@ -49,14 +58,16 @@ export function buildLiveEvidenceReport({source={}, match={}, element={}, school
   const metrics = evidenceMetrics(raw);
   const status = link ? (statusLabels[link.status] || 'حالة غير معروفة — تحتاج مراجعة') : 'لم يُرشّح بعد';
   const snapshot = link?.approved_snapshot && typeof link.approved_snapshot === 'object' ? evidenceMetrics(link.approved_snapshot) : null;
-  const sourceUrl = originalEvidenceUrl(source.report_url || source.source_url || raw.report_url || raw.source_url || source.url || raw.url);
+  const ethics=source.source_type==='ethics_report';
+  const verifiedLink=ethics?verifiedCharterLink(source):null;
+  const sourceUrl=ethics?(verifiedLink?.url||null):originalEvidenceUrl(source.report_url || source.source_url || raw.report_url || raw.source_url || source.url || raw.url);
   const approvedAt = clean(link?.approved_at || (link?.status==='approved'?link?.reviewed_at:null) || link?.approved_snapshot?.approved_at);
   return { title:clean(source.title), schoolName:clean(schoolName), element:clean(element.title),
     scope:scopeLabels[raw.scope] || missing, cycle:clean(raw.cycle), readAt:clean(readAt), generatedAt:clean(raw.generated_at), sourceUrl,
     description:clean(source.description), matchReason:clean(match.match_reason), missingRequirements:clean(match.missing_requirements),
-    metrics, adminFollowup:adminFollowup(raw), status, reviewNotes:clean(link?.review_notes), snapshot, approvedAt,
+    metrics, adminFollowup:adminFollowup(raw), status, reviewNotes:clean(link?.review_notes), snapshot, approvedAt, sourceLinkVerifiedAt:verifiedLink?.verifiedAt||null,
     snapshotAdmin:link?.approved_snapshot ? adminFollowup(link.approved_snapshot) : null,
-    ethics:source.source_type==='ethics_report',
+    ethics,
     limitation:'شاهد داعم؛ نسبة استكمال الإقرارات ليست نسبة تحقق المؤشر، ولا يثبت التقرير العنصر بمفرده.' };
 }
 
@@ -96,7 +107,7 @@ export function renderReportBody(doc,parent,report) {
   if(report.snapshot){el(doc,parent,'h4','نسخة البيانات عند الاعتماد');el(doc,parent,'p','تظل مستقلة عن القراءة الحية.');addFacts(doc,parent,report.snapshot.rows);if(report.snapshotAdmin){el(doc,parent,'h4','المتابعة الإدارية وقت الاعتماد');addFacts(doc,parent,report.snapshotAdmin.rows);}if(report.approvedAt!==missing)el(doc,parent,'p','وقت الاعتماد: '+report.approvedAt);}
   else el(doc,parent,'p','لا تتوافر نسخة اعتماد محفوظة لهذا الشاهد بعد.','v70-note');
   el(doc,parent,'h4','المصدر الأصلي');
-  if(report.sourceUrl){const a=el(doc,parent,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';}
+  if(report.sourceUrl){const a=el(doc,parent,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';if(report.sourceLinkVerifiedAt)el(doc,parent,'p','تم التحقق من الرابط: '+report.sourceLinkVerifiedAt,'v70-note');}
   else el(doc,parent,'p','لم يزوّد المصدر الحالي التقرير برابط مباشر موثّق؛ لا يُنشأ رابط افتراضي.','v70-note');
   return parent;
 }

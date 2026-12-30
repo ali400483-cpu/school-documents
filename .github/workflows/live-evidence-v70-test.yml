@@ -8,6 +8,7 @@ on:
       - 'tests/live-evidence-v70*'
       - 'tests/v70.1-ethics-report-synthetic.sql'
       - 'database/v70.1-ethics-report-details.review.sql'
+      - 'database/v70.2-verified-source-links.review.sql'
       - '.github/workflows/live-evidence-v70-test.yml'
   workflow_dispatch:
 permissions:

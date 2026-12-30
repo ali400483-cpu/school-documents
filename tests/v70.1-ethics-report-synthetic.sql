@@ -18,12 +18,21 @@ CREATE TABLE public.sd_tamkeen_bridge_schools_v684(sd_school_id uuid PRIMARY KEY
 CREATE TABLE public.t360_members(user_id uuid PRIMARY KEY,is_active boolean);
 CREATE TABLE public.t360_school_memberships(school_id uuid,user_id uuid,role text,is_active boolean);
 CREATE TABLE public.t360_ethics_reviews_v1(school_id uuid,cycle_key text,teacher_id uuid,review_kind text,status text,acknowledged_at timestamptz,submitted_at timestamptz,PRIMARY KEY(school_id,cycle_key,teacher_id,review_kind));
+CREATE TABLE public.sd_tamkeen_live_sources_v685(id uuid PRIMARY KEY,sd_school_id uuid,source_type text,source_key text,title text,description text,keywords text[],is_active boolean);
+ALTER TABLE public.sd_tamkeen_live_sources_v685 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.sd_tamkeen_live_sources_v685 FROM PUBLIC,authenticated,anonymous;
+CREATE FUNCTION public.ee_is_admin() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT EXISTS(SELECT 1 FROM public.fixture_access WHERE user_id=auth.uid() AND role='admin' AND can_manage)$$;
+CREATE FUNCTION public.sd_tamkeen_sources_v684(p_school uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$SELECT '[{"source_type":"existing_fixture"}]'::jsonb$$;
 
 -- Simulate an existing restricted function ACL. The reviewed replacement must not broaden it.
 CREATE FUNCTION public.sd_tamkeen_ethics_report_v685(p_sd_school_id uuid,p_cycle_key text DEFAULT 'first-cycle') RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$SELECT '{}'::jsonb$$;
 REVOKE ALL ON FUNCTION public.sd_tamkeen_ethics_report_v685(uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.sd_tamkeen_ethics_report_v685(uuid,text) TO authenticated;
+CREATE FUNCTION public.sd_tamkeen_sources_v685(p_sd_school_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$SELECT '[]'::jsonb$$;
+REVOKE ALL ON FUNCTION public.sd_tamkeen_sources_v685(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.sd_tamkeen_sources_v685(uuid) TO authenticated;
 \ir ../database/v70.1-ethics-report-details.review.sql
+\ir ../database/v70.2-verified-source-links.review.sql
 
 INSERT INTO public.sd_tamkeen_bridge_schools_v684 VALUES
  ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000101',true),
@@ -51,19 +60,38 @@ INSERT INTO public.t360_ethics_reviews_v1 VALUES
  ('00000000-0000-0000-0000-000000000102','first-cycle','00000000-0000-0000-0000-000000000221','self','submitted',now(),now()),
  ('00000000-0000-0000-0000-000000000102','first-cycle','00000000-0000-0000-0000-000000000221','admin','submitted',null,now());
 
+-- These URLs are synthetic fixture configuration only, never production activation.
+INSERT INTO public.sd_tamkeen_live_sources_v685(id,sd_school_id,source_type,source_key,title,description,keywords,is_active,official_report_url,official_report_url_verified_at) VALUES
+ ('00000000-0000-0000-0000-000000000301','00000000-0000-0000-0000-000000000001','ethics_report','first-cycle','Fixture A','',ARRAY[]::text[],true,'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics',now()),
+ ('00000000-0000-0000-0000-000000000302','00000000-0000-0000-0000-000000000001','ethics_report','second-cycle','Unverified','',ARRAY[]::text[],true,null,null),
+ ('00000000-0000-0000-0000-000000000303','00000000-0000-0000-0000-000000000002','ethics_report','first-cycle','Fixture B','',ARRAY[]::text[],true,'https://qodrat-national.tamkeen-schools.com/?school=qodrat-national&open=ethics',now());
+
+DO $$BEGIN
+ BEGIN UPDATE public.sd_tamkeen_live_sources_v685 SET official_report_url='https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics&token=fixture' WHERE id='00000000-0000-0000-0000-000000000301'; RAISE EXCEPTION 'Unexpected credential-bearing URL allowed'; EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN UPDATE public.sd_tamkeen_live_sources_v685 SET official_report_url_verified_at=NULL WHERE id='00000000-0000-0000-0000-000000000301'; RAISE EXCEPTION 'Unverified URL allowed'; EXCEPTION WHEN check_violation THEN NULL; END;
+END$$;
+
 DO $$BEGIN
  IF has_function_privilege('anonymous','public.sd_tamkeen_ethics_report_v685(uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Unexpected anonymous EXECUTE'; END IF;
  IF NOT has_function_privilege('authenticated','public.sd_tamkeen_ethics_report_v685(uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'Authenticated ACL lost'; END IF;
+ IF has_function_privilege('anonymous','public.sd_tamkeen_sources_v685(uuid)','EXECUTE') OR has_table_privilege('authenticated','public.sd_tamkeen_live_sources_v685','UPDATE') THEN RAISE EXCEPTION 'Source configuration privilege broadened'; END IF;
 END$$;
 SET LOCAL ROLE authenticated;
-DO $$DECLARE a jsonb; s constant uuid:='00000000-0000-0000-0000-000000000001';BEGIN
+DO $$DECLARE a jsonb; sources jsonb; row_a jsonb; unverified jsonb; s constant uuid:='00000000-0000-0000-0000-000000000001';BEGIN
  PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000201',true);
  a:=public.sd_tamkeen_ethics_report_v685(s);
  IF (a->>'total_teachers')::int IS DISTINCT FROM 3 OR (a->>'completed')::int IS DISTINCT FROM 1 OR (a->>'in_progress')::int IS DISTINCT FROM 1 OR (a->>'remaining')::int IS DISTINCT FROM 2 OR (a->>'not_started')::int IS DISTINCT FROM 1 OR (a->>'completion_rate')::numeric IS DISTINCT FROM 33.33 THEN RAISE EXCEPTION 'Original metrics changed: %',a; END IF;
  IF a->'admin_followup' IS DISTINCT FROM '{"submitted":1,"draft":1,"not_started":1}'::jsonb THEN RAISE EXCEPTION 'Admin counts incorrect: %',a; END IF;
  IF NOT (a ? 'generated_at') OR a->>'scope' IS DISTINCT FROM 'admin' THEN RAISE EXCEPTION 'Original fields missing'; END IF;
+ sources:=public.sd_tamkeen_sources_v685(s);
+ IF jsonb_array_length(sources) IS DISTINCT FROM 3 OR sources->0->>'source_type' IS DISTINCT FROM 'existing_fixture' THEN RAISE EXCEPTION 'Existing or school-specific sources changed'; END IF;
+ SELECT value INTO row_a FROM jsonb_array_elements(sources) WHERE value->>'source_id'='00000000-0000-0000-0000-000000000301';
+ SELECT value INTO unverified FROM jsonb_array_elements(sources) WHERE value->>'source_id'='00000000-0000-0000-0000-000000000302';
+ IF row_a->>'report_url' IS DISTINCT FROM 'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics' OR row_a->>'report_link_verified_at' IS NULL OR unverified->>'report_url' IS NOT NULL THEN RAISE EXCEPTION 'Verified/unverified links incorrect'; END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(sources) WHERE value->>'source_id'='00000000-0000-0000-0000-000000000303') THEN RAISE EXCEPTION 'Other school source leaked'; END IF;
  -- Administrator without school membership cannot read another school.
  BEGIN PERFORM public.sd_tamkeen_ethics_report_v685('00000000-0000-0000-0000-000000000002'); RAISE EXCEPTION 'Wrong school allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
+ BEGIN PERFORM public.sd_tamkeen_sources_v685('00000000-0000-0000-0000-000000000002'); RAISE EXCEPTION 'Wrong school source allowed'; EXCEPTION WHEN OTHERS THEN IF SQLERRM <> 'Access denied' THEN RAISE; END IF; END;
  -- Teacher's self scope must remain private and have no administrator records or metrics.
  PERFORM set_config('fixture.uid','00000000-0000-0000-0000-000000000211',true);
  a:=public.sd_tamkeen_ethics_report_v685(s);
