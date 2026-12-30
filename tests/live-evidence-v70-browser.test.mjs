@@ -30,6 +30,8 @@ test('report renders on desktop and mobile, opens print preview with live and ar
   const wait=page.waitForEvent('popup');await page.getByRole('button',{name:label,exact:true}).click();const p=await wait;
   await p.locator('.v70-executive').waitFor();const text=await p.locator('main').innerText();
   assert.ok(text.includes(percentage));assert.ok(!text.includes(excluded));assert.doesNotMatch(text,/صلة الشاهد بالعنصر|متطلبات الاستكمال|لم يزوّد المصدر|لا تتوافر نسخة اعتماد/);
+  if(label==='تقرير الإنجاز / حفظ PDF'){assert.equal(await p.locator('.v70-practice-annex').count(),1);assert.match(text,/نموذج مكتمل/);assert.match(text,/64 \/ 64/);assert.doesNotMatch(text,/PRIVATE_FIXTURE_ID/);}
+  else assert.equal(await p.locator('.v70-practice-annex').count(),0);
   await p.emulateMedia({media:'print'});const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
   await p.close();
  }
