@@ -90,6 +90,7 @@ DO $$DECLARE a jsonb; sources jsonb; row_a jsonb; unverified jsonb; s constant u
  IF (a->>'total_teachers')::int IS DISTINCT FROM 3 OR (a->>'completed')::int IS DISTINCT FROM 1 OR (a->>'in_progress')::int IS DISTINCT FROM 1 OR (a->>'remaining')::int IS DISTINCT FROM 2 OR (a->>'not_started')::int IS DISTINCT FROM 1 OR (a->>'completion_rate')::numeric IS DISTINCT FROM 33.33 THEN RAISE EXCEPTION 'Original metrics changed: %',a; END IF;
  IF a->'admin_followup' IS DISTINCT FROM '{"submitted":1,"draft":1,"not_started":1}'::jsonb THEN RAISE EXCEPTION 'Admin counts incorrect: %',a; END IF;
  IF NOT (a ? 'generated_at') OR a->>'scope' IS DISTINCT FROM 'admin' THEN RAISE EXCEPTION 'Original fields missing'; END IF;
+ IF a->'official_charter_reference'->>'url' IS DISTINCT FROM 'https://www.moe.gov.sa/media/uploads/d3/d36cf3cc192042786adf084658028366a5e663150a4b9adf9ac45bebd8de5308.pdf' THEN RAISE EXCEPTION 'Official reference missing'; END IF;
  IF a->'practice_sample' IS DISTINCT FROM '{"schema_version":1,"kind":"redacted_completed_acknowledgement","cycle":"first-cycle","read_domains":8,"answered_items":64,"acknowledgement_recorded":true,"submission_recorded":true}'::jsonb THEN RAISE EXCEPTION 'Missing or unexpected anonymous practice sample'; END IF;
  IF a::text LIKE '%DO_NOT_EXPORT%' OR a->'practice_sample' ? 'teacher_id' OR a->'practice_sample' ? 'scores' THEN RAISE EXCEPTION 'Private record details leaked'; END IF;
  IF public.sd_tamkeen_ethics_report_v685(s,'second-cycle') ? 'practice_sample' THEN RAISE EXCEPTION 'Incomplete fixture example leaked'; END IF;
