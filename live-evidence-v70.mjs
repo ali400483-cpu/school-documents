@@ -63,12 +63,12 @@ const charterReference=Object.freeze({
 function archivedCharterReference(raw={}){
   return raw?.official_charter_reference?.url===charterReference.url&&raw.official_charter_reference.decision_date===charterReference.decisionDate?{...charterReference}:null;
 }
-export function forwardedTeacherCount(raw={}){
+function forwardedTeacherCount(raw={}){
   if(raw.scope!=='admin')return null;
   const n=number(raw.teacher_forwarded_count),completed=number(raw.completed);
   return Number.isInteger(n)&&Number.isInteger(completed)&&n<=completed?n:null;
 }
-function verifiedPracticeSample(raw={}){
+export function verifiedPracticeSample(raw={}){
   const p=raw?.practice_sample;
   if(raw?.scope!=='admin'||number(raw.completed)===null||number(raw.completed)<1||!p||p.schema_version!==1||
      p.kind!=='redacted_completed_acknowledgement'||typeof raw.cycle!=='string'||!raw.cycle.trim()||p.cycle!==raw.cycle||
