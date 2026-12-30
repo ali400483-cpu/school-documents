@@ -38,6 +38,16 @@ test('report renders on desktop and mobile, opens print preview with live and ar
  await popup.close();
  await executivePopup('تقرير الإنجاز / حفظ PDF','42.22%','22.22%');
  await executivePopup('تقرير الإنجاز وقت الاعتماد','22.22%','42.22%');
+ const direct=await page.evaluate(async()=>{
+  const {buildLiveEvidenceReport,generateApprovedEvidencePdf}=await import('/live-evidence-v70.mjs');
+  const practice={schema_version:1,kind:'redacted_completed_acknowledgement',cycle:'first-cycle',read_domains:8,answered_items:64,acknowledgement_recorded:true,submission_recorded:true};
+  const raw={scope:'admin',cycle:'first-cycle',total_teachers:45,completed:19,in_progress:3,not_started:23,remaining:26,completion_rate:42.22,generated_at:'2026-12-30T05:00:00Z',practice_sample:practice};
+  const report=buildLiveEvidenceReport({schoolName:'مدارس اختبار',source:{source_type:'ethics_report',title:'ميثاق التعليم والسلوك الوظيفي',report:raw},link:{status:'approved',approved_snapshot:raw,reviewed_at:'2026-12-30T05:00:00Z'}});
+  const pdf=await generateApprovedEvidencePdf(report);
+  const bytes=new Uint8Array(await pdf.arrayBuffer()),text=new TextDecoder().decode(bytes);
+  return {type:pdf.type,size:pdf.size,pages:text.includes('/Count 2'),header:text.slice(0,8),xref:text.includes('startxref')};
+ });
+ assert.equal(direct.type,'application/pdf');assert.equal(direct.header,'%PDF-1.4');assert.ok(direct.size>10000);assert.equal(direct.pages,true);assert.equal(direct.xref,true);
  await page.evaluate(async()=>{const {buildLiveEvidenceReport,mountLiveEvidenceReport}=await import('/live-evidence-v70.mjs');const host=document.createElement('section');document.body.append(host);mountLiveEvidenceReport(host,buildLiveEvidenceReport({source:{source_type:'ethics_report',title:'شاهد برابط موثق',report_url:'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics',report_link_verified_at:'2026-12-30T05:00:00Z'}}),{expanded:true});});
  const verified=page.getByRole('link',{name:'فتح التقرير الأصلي في تمكين'});assert.equal(await verified.getAttribute('href'),'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics');assert.equal(await verified.getAttribute('rel'),'noopener noreferrer');
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
