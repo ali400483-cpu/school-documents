@@ -105,3 +105,24 @@ test('V70.3 a disconnected dialog never refreshes or renders',async()=>{
  const f=refreshFixture();f.dialog.isConnected=false;await f.click();
  assert.equal(f.calls.length,0);assert.equal(f.liveBody.renders,0);
 });
+
+
+test('V70.3 print metadata localizes known cycle and zoned source timestamp without changing raw data',()=>{
+ const doc={createElement(tag){return {tag,children:[],textContent:'',append(n){this.children.push(n)}}}};
+ const root=doc.createElement('main');
+ const report=buildLiveEvidenceReport(input);
+ renderReportBody(doc,root,report);
+ const meta=root.children.find(x=>x.className==='v70-facts v70-context');
+ assert.ok(meta);const values=meta.children.map(x=>x.children[1].textContent);
+ assert.equal(values[3],'الدورة الأولى');assert.match(values[4],/08:00:00/);assert.match(values[4],/بتوقيت السعودية/);
+ assert.equal(report.generatedAt,'2026-12-30T05:00:00Z');assert.equal(report.cycle,'first-cycle');
+ assert.equal(values[5],input.readAt);
+ assert.ok(root.children.some(x=>x.className==='v70-facts v70-metrics'));
+});
+test('V70.3 print does not invent dates or cycle labels',()=>{
+ const doc={createElement(tag){return {tag,children:[],textContent:'',append(n){this.children.push(n)}}}};
+ const root=doc.createElement('main');
+ renderReportBody(doc,root,buildLiveEvidenceReport({...input,source:{...source,report:{cycle:'custom-cycle',generated_at:'not-a-date'}}}));
+ const values=root.children.find(x=>x.className==='v70-facts v70-context').children.map(x=>x.children[1].textContent);
+ assert.equal(values[3],'custom-cycle');assert.equal(values[4],'not-a-date');
+});
