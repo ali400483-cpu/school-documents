@@ -1,0 +1,1041 @@
+{
+  "schema_version": 1,
+  "scope": "V70.7 charter evidence dependencies only; read-only catalog, not an executable schema dump",
+  "captured_on": "2026-12-30",
+  "catalog": {
+    "tables": [
+      {
+        "rls": true,
+        "name": "portal365_schools",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": "f3b72bb359a50b640590970a2ab8e514",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "slug",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "education_department",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "education_office",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "school_type",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": "1f11837a6e2320095196c881a4e6cac9",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "principal_name",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "logo_url",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "primary_color",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": "927894fd5e0acd25888f064c42f134df",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "is_active",
+            "type": "boolean",
+            "not_null": false,
+            "default_fingerprint": "b326b5062b2f0e69046810717534cb09",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "not_null": false,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "p",
+            "name": "portal365_schools_pkey",
+            "fingerprint": "4c6419b3704337bbfe50f018842a9ad3"
+          },
+          {
+            "kind": "u",
+            "name": "portal365_schools_slug_key",
+            "fingerprint": "687397275d0e852fb2a4b50394adffee"
+          }
+        ],
+        "policy_count": 2,
+        "acl_fingerprint": "d2d13b7a91355f6657cdc82f4c080448",
+        "policy_fingerprint": "bdd53f6722f517fc75d80f6ee9824bc1"
+      },
+      {
+        "rls": true,
+        "name": "sd_elements",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": "f3b72bb359a50b640590970a2ab8e514",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "school_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "standard_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "template_id",
+            "type": "uuid",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "element_number",
+            "type": "integer",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "details",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "sort_order",
+            "type": "integer",
+            "not_null": true,
+            "default_fingerprint": "cfcd208495d565ef66e7dff9f98764da",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "is_active",
+            "type": "boolean",
+            "not_null": true,
+            "default_fingerprint": "b326b5062b2f0e69046810717534cb09",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "p",
+            "name": "sd_elements_pkey",
+            "fingerprint": "4c6419b3704337bbfe50f018842a9ad3"
+          },
+          {
+            "kind": "f",
+            "name": "sd_elements_school_id_fkey",
+            "fingerprint": "db6125bc0ba12a9b31b093281a577071"
+          },
+          {
+            "kind": "u",
+            "name": "sd_elements_school_id_id_key",
+            "fingerprint": "955807bfe196a4d2fb4a94996826d9ba"
+          },
+          {
+            "kind": "f",
+            "name": "sd_elements_school_id_standard_id_fkey",
+            "fingerprint": "8cd392f49d26735153da716429624b67"
+          },
+          {
+            "kind": "u",
+            "name": "sd_elements_standard_id_element_number_key",
+            "fingerprint": "cd6214c12bf3c86d00b5b4e197a62f12"
+          },
+          {
+            "kind": "f",
+            "name": "sd_elements_template_id_fkey",
+            "fingerprint": "b17487c83cf160b569406efa6052925c"
+          }
+        ],
+        "policy_count": 2,
+        "acl_fingerprint": "604d7ef2dfdfa13a633d8207feb8059a",
+        "policy_fingerprint": "dcd4e0e71f0713e43f0d64afdcc8aecc"
+      },
+      {
+        "rls": true,
+        "name": "sd_schools",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": "f3b72bb359a50b640590970a2ab8e514",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "slug",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "education_department",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "school_stage",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "logo_url",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "is_active",
+            "type": "boolean",
+            "not_null": true,
+            "default_fingerprint": "b326b5062b2f0e69046810717534cb09",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "school_gender",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "p",
+            "name": "sd_schools_pkey",
+            "fingerprint": "4c6419b3704337bbfe50f018842a9ad3"
+          },
+          {
+            "kind": "c",
+            "name": "sd_schools_school_gender_check",
+            "fingerprint": "ca624157fbfa7fd6a22ca6846d6f276f"
+          },
+          {
+            "kind": "u",
+            "name": "sd_schools_slug_key",
+            "fingerprint": "687397275d0e852fb2a4b50394adffee"
+          }
+        ],
+        "policy_count": 5,
+        "acl_fingerprint": "6efb7b553200da8fd0e4e2d50b916d1d",
+        "policy_fingerprint": "c650403b98bc6e6eea511e84c79481a2"
+      },
+      {
+        "rls": true,
+        "name": "sd_tamkeen_bridge_schools_v684",
+        "columns": [
+          {
+            "name": "sd_school_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "tamkeen_school_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "is_active",
+            "type": "boolean",
+            "not_null": true,
+            "default_fingerprint": "b326b5062b2f0e69046810717534cb09",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "p",
+            "name": "sd_tamkeen_bridge_schools_v684_pkey",
+            "fingerprint": "532eedba0d282c257c11812b8a10a258"
+          },
+          {
+            "kind": "f",
+            "name": "sd_tamkeen_bridge_schools_v684_sd_school_id_fkey",
+            "fingerprint": "1b18e511e7efa9b2f4a77c28ed64a075"
+          },
+          {
+            "kind": "u",
+            "name": "sd_tamkeen_bridge_schools_v684_tamkeen_school_id_key",
+            "fingerprint": "7df4542580020a0cbf1409d371c68c33"
+          }
+        ],
+        "policy_count": 0,
+        "acl_fingerprint": "01f991d0510d0f667a9227d44773aea3",
+        "policy_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "rls": true,
+        "name": "sd_tamkeen_evidence_links_v684",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": "f3b72bb359a50b640590970a2ab8e514",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "sd_school_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "element_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "source_type",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "source_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "evidence_title",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "evidence_description",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "evidence_kind",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": "0f4ccd63405b97429acb98179f499f03",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": "3d0c12821e68f0fc31291c72ad568aa9",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "created_by",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": "ddeb331049bfce569b78a580d1e1abe4",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "reviewed_by",
+            "type": "uuid",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "review_notes",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "reviewed_at",
+            "type": "timestamp with time zone",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "approved_snapshot",
+            "type": "jsonb",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "f",
+            "name": "sd_tamkeen_evidence_links_v684_element_id_fkey",
+            "fingerprint": "1fe7e6e19ff93db31473e06d670e4985"
+          },
+          {
+            "kind": "c",
+            "name": "sd_tamkeen_evidence_links_v684_evidence_kind_check",
+            "fingerprint": "43f6ddbb3614113275e132dd53bb2b6b"
+          },
+          {
+            "kind": "p",
+            "name": "sd_tamkeen_evidence_links_v684_pkey",
+            "fingerprint": "4c6419b3704337bbfe50f018842a9ad3"
+          },
+          {
+            "kind": "f",
+            "name": "sd_tamkeen_evidence_links_v684_sd_school_id_fkey",
+            "fingerprint": "062a0b1d5e75a9a4a658eac1e765de76"
+          },
+          {
+            "kind": "c",
+            "name": "sd_tamkeen_evidence_links_v684_status_check",
+            "fingerprint": "c1615e0396e576954c4f92c49d350971"
+          },
+          {
+            "kind": "u",
+            "name": "sd_tamkeen_evidence_links_v68_sd_school_id_element_id_sourc_key",
+            "fingerprint": "ec3203eb6e9e2d94ab525ddb640e75a5"
+          }
+        ],
+        "policy_count": 0,
+        "acl_fingerprint": "01f991d0510d0f667a9227d44773aea3",
+        "policy_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "rls": true,
+        "name": "sd_tamkeen_live_sources_v685",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": "f3b72bb359a50b640590970a2ab8e514",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "sd_school_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "source_type",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "source_key",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "keywords",
+            "type": "text[]",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "is_active",
+            "type": "boolean",
+            "not_null": true,
+            "default_fingerprint": "b326b5062b2f0e69046810717534cb09",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "p",
+            "name": "sd_tamkeen_live_sources_v685_pkey",
+            "fingerprint": "4c6419b3704337bbfe50f018842a9ad3"
+          },
+          {
+            "kind": "f",
+            "name": "sd_tamkeen_live_sources_v685_sd_school_id_fkey",
+            "fingerprint": "062a0b1d5e75a9a4a658eac1e765de76"
+          },
+          {
+            "kind": "u",
+            "name": "sd_tamkeen_live_sources_v685_sd_school_id_source_type_sourc_key",
+            "fingerprint": "f947fff52e92fb529d11a92097e81168"
+          }
+        ],
+        "policy_count": 0,
+        "acl_fingerprint": "01f991d0510d0f667a9227d44773aea3",
+        "policy_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "rls": true,
+        "name": "t360_ethics_reviews_v1",
+        "columns": [
+          {
+            "name": "school_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "cycle_key",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": "4fb8acf9a8cbc685ebfbed71e40659e6",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "teacher_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "review_kind",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "scores",
+            "type": "jsonb",
+            "not_null": true,
+            "default_fingerprint": "f3db357cf4f4a03883484fa3281a056c",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "notes",
+            "type": "jsonb",
+            "not_null": true,
+            "default_fingerprint": "f3db357cf4f4a03883484fa3281a056c",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "read_domains",
+            "type": "jsonb",
+            "not_null": true,
+            "default_fingerprint": "8b4b2df56ad0773943ef9179742da01b",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": "c248d674101d8b24c97279095c3a6dde",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "not_null": true,
+            "default_fingerprint": "cfcd208495d565ef66e7dff9f98764da",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "acknowledged_at",
+            "type": "timestamp with time zone",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "submitted_at",
+            "type": "timestamp with time zone",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "submitted_by",
+            "type": "uuid",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "updated_by",
+            "type": "uuid",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "c",
+            "name": "t360_ethics_reviews_v1_check",
+            "fingerprint": "c6e388e03db2b2ea07214e43e72b34cc"
+          },
+          {
+            "kind": "c",
+            "name": "t360_ethics_reviews_v1_notes_check",
+            "fingerprint": "a12ea03f09a418ae0f5732d8192d0bff"
+          },
+          {
+            "kind": "p",
+            "name": "t360_ethics_reviews_v1_pkey",
+            "fingerprint": "968b1110cabc332f2d859271b2e18872"
+          },
+          {
+            "kind": "c",
+            "name": "t360_ethics_reviews_v1_read_domains_check",
+            "fingerprint": "cf15f222b8fba4c2fe5fd9f300edc074"
+          },
+          {
+            "kind": "c",
+            "name": "t360_ethics_reviews_v1_review_kind_check",
+            "fingerprint": "4de1b20cf5644d8776c25434e22b2cc1"
+          },
+          {
+            "kind": "c",
+            "name": "t360_ethics_reviews_v1_revision_check",
+            "fingerprint": "2b7cac78699b40c141503c36205f5a51"
+          },
+          {
+            "kind": "c",
+            "name": "t360_ethics_reviews_v1_scores_check",
+            "fingerprint": "1f11c0ff2d77de561f77f3660392284e"
+          },
+          {
+            "kind": "c",
+            "name": "t360_ethics_reviews_v1_status_check",
+            "fingerprint": "6c2c87c3e19b84a50b414b2c22995121"
+          }
+        ],
+        "policy_count": 0,
+        "acl_fingerprint": "01f991d0510d0f667a9227d44773aea3",
+        "policy_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+      },
+      {
+        "rls": true,
+        "name": "t360_members",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "full_name",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "employee_number",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "role",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": "9b677749e40315f21645a9e7ed6b9231",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "not_null": false,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "email",
+            "type": "text",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "is_active",
+            "type": "boolean",
+            "not_null": true,
+            "default_fingerprint": "b326b5062b2f0e69046810717534cb09",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "must_change_password",
+            "type": "boolean",
+            "not_null": true,
+            "default_fingerprint": "b326b5062b2f0e69046810717534cb09",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "not_null": false,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "department_id",
+            "type": "uuid",
+            "not_null": false,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "a75db2b19c443d9b00e63ce282568826"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "f",
+            "name": "t360_members_department_id_fkey",
+            "fingerprint": "60fdb24173b397139895e7bbad8bbcf4"
+          },
+          {
+            "kind": "u",
+            "name": "t360_members_employee_number_key",
+            "fingerprint": "04f3a6bffe426a911b63bcc870499144"
+          },
+          {
+            "kind": "p",
+            "name": "t360_members_pkey",
+            "fingerprint": "0a0db78b5fb70bf8475b3bd434e6842b"
+          },
+          {
+            "kind": "c",
+            "name": "t360_members_role_check",
+            "fingerprint": "c40877873bea41b5bb04710461b5f02c"
+          },
+          {
+            "kind": "f",
+            "name": "t360_members_user_id_fkey",
+            "fingerprint": "e6f2b822f3d1e554defc759e49a034fa"
+          }
+        ],
+        "policy_count": 4,
+        "acl_fingerprint": "7d5e06a73d7f0dbf9834a050fa62dd63",
+        "policy_fingerprint": "923bc9bf4a9234f9402a8d016219aba5"
+      },
+      {
+        "rls": true,
+        "name": "t360_school_memberships",
+        "columns": [
+          {
+            "name": "school_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "3bee74eff53d12c465472224beb5dd58"
+          },
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "3bee74eff53d12c465472224beb5dd58"
+          },
+          {
+            "name": "role",
+            "type": "text",
+            "not_null": true,
+            "default_fingerprint": null,
+            "column_acl_fingerprint": "3bee74eff53d12c465472224beb5dd58"
+          },
+          {
+            "name": "is_active",
+            "type": "boolean",
+            "not_null": true,
+            "default_fingerprint": "b326b5062b2f0e69046810717534cb09",
+            "column_acl_fingerprint": "3bee74eff53d12c465472224beb5dd58"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "not_null": true,
+            "default_fingerprint": "75230039beb12ce952f24927f2bfa2f2",
+            "column_acl_fingerprint": "d41d8cd98f00b204e9800998ecf8427e"
+          }
+        ],
+        "force_rls": false,
+        "constraints": [
+          {
+            "kind": "p",
+            "name": "t360_school_memberships_pkey",
+            "fingerprint": "fab43be169366bbdb0036eeb388c9afa"
+          },
+          {
+            "kind": "c",
+            "name": "t360_school_memberships_role_check",
+            "fingerprint": "c40877873bea41b5bb04710461b5f02c"
+          },
+          {
+            "kind": "f",
+            "name": "t360_school_memberships_school_id_fkey",
+            "fingerprint": "f0a3846af5682f9bca775a87d431d083"
+          },
+          {
+            "kind": "f",
+            "name": "t360_school_memberships_user_id_fkey",
+            "fingerprint": "8bd0b39b1eace151badf5fc2ee3cad6c"
+          }
+        ],
+        "policy_count": 1,
+        "acl_fingerprint": "01f991d0510d0f667a9227d44773aea3",
+        "policy_fingerprint": "4752e8790e2dac4b0c21520e08c243f0"
+      }
+    ],
+    "functions": [
+      {
+        "args": "",
+        "name": "ee_is_admin",
+        "volatility": "s",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "1d094bcbf50f367279ab03070375796c"
+      },
+      {
+        "args": "p_school_id uuid",
+        "name": "sd_can_manage_school",
+        "volatility": "s",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "916f67106adef43803e616a4020fc465"
+      },
+      {
+        "args": "p_sd_school_id uuid, p_cycle_key text",
+        "name": "sd_tamkeen_ethics_report_v685",
+        "volatility": "s",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "7fa7be61c618ded2e2649a3571dea4d0"
+      },
+      {
+        "args": "p_sd_school_id uuid, p_element_id uuid, p_source_id uuid",
+        "name": "sd_tamkeen_nominate_live_v685",
+        "volatility": "v",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "ddf66abe68e35c2876ade11e728f48bb"
+      },
+      {
+        "args": "p_sd_school_id uuid, p_link_id uuid, p_status text, p_notes text",
+        "name": "sd_tamkeen_review_snapshot_v685",
+        "volatility": "v",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "ae04bea666b226d424387312577f8b28"
+      },
+      {
+        "args": "p_sd_school_id uuid",
+        "name": "sd_tamkeen_role_v684",
+        "volatility": "s",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "2c359f61217d36136e0ef0260e5f11ae"
+      },
+      {
+        "args": "p_sd_school_id uuid",
+        "name": "sd_tamkeen_sources_v685",
+        "volatility": "s",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "d5cf6223a5f0cb5fe682d025b16a1c0c"
+      },
+      {
+        "args": "",
+        "name": "t360_ethics_load_v1",
+        "volatility": "v",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "20eadf36dbce2637b5bc2f110f95f0d3"
+      },
+      {
+        "args": "p_school uuid, p_uid uuid",
+        "name": "t360_ethics_role_v1",
+        "volatility": "s",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": false,
+        "definition_fingerprint": "05ae184bdd4cad95c9bbfd9b4839c7f0"
+      },
+      {
+        "args": "p_teacher_id uuid, p_kind text, p_payload jsonb, p_expected_revision integer, p_submit boolean",
+        "name": "t360_ethics_save_v1",
+        "volatility": "v",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": true,
+        "definition_fingerprint": "210a155f7de3676e352d36462c20c549"
+      },
+      {
+        "args": "",
+        "name": "t360_ethics_school_v1",
+        "volatility": "s",
+        "anon_execute": false,
+        "security_definer": true,
+        "authenticated_execute": false,
+        "definition_fingerprint": "708373b7aae4214167e86b58bccc0c15"
+      }
+    ]
+  }
+}

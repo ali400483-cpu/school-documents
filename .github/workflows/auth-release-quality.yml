@@ -1,0 +1,95 @@
+name: Authentication and release quality
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-auth-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Read trusted pre-update base for authentication comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .auth-gate-base
+      - name: Refuse unapproved auth drift against the main branch
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,existsSync} from 'node:fs';
+          import {validateBaseTransition} from './scripts/protected-auth-contract.mjs';
+          const base=readFileSync('.auth-gate-base/index.html','utf8');
+          const head=readFileSync('index.html','utf8');
+          const recorded=JSON.parse(readFileSync('docs/protected-auth-contract.json','utf8')).fingerprints;
+          const priorPath='.auth-gate-base/docs/protected-auth-contract.json';
+          const prior=existsSync(priorPath)?JSON.parse(readFileSync(priorPath,'utf8')).fingerprints:null;
+          console.log('Protected authentication transition: '+validateBaseTransition(base,head,recorded,prior));
+          JS
+      - name: Validate protected authentication contract and release gate
+        run: |
+          node scripts/protected-auth-contract.mjs
+          node --test tests/protected-auth-contract.test.mjs tests/auth-release-gate.test.mjs
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Test real page with offline synthetic authentication
+        run: node --test tests/auth-regression-browser.test.mjs
+  protected-preview-assets:
+    uses: ./.github/workflows/cloudflare-preview-config.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-external-evidence:
+    uses: ./.github/workflows/external-evidence-test.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-live-evidence:
+    uses: ./.github/workflows/live-evidence-v70-test.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-staging-contract:
+    uses: ./.github/workflows/v707-staging-baseline.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  real-auth-release-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs:
+      - synthetic-auth-regression
+      - protected-preview-assets
+      - protected-external-evidence
+      - protected-live-evidence
+      - protected-staging-contract
+    if: always()
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Require every protected test to succeed
+        env:
+          AUTH: ${{ needs.synthetic-auth-regression.result }}
+          PREVIEW: ${{ needs.protected-preview-assets.result }}
+          EXTERNAL: ${{ needs.protected-external-evidence.result }}
+          LIVE: ${{ needs.protected-live-evidence.result }}
+          BASELINE: ${{ needs.protected-staging-contract.result }}
+        run: |
+          set -eu
+          printf '%s\n' "auth=$AUTH" "preview=$PREVIEW" "external=$EXTERNAL" "live=$LIVE" "baseline=$BASELINE"
+          for result in "$AUTH" "$PREVIEW" "$EXTERNAL" "$LIVE" "$BASELINE"; do
+            if [ "$result" != success ]; then
+              echo 'RELEASE BLOCKED: a protected test did not succeed.'
+              exit 1
+            fi
+          done
+      - name: Refuse release until real evidence is reviewed
+        run: node scripts/auth-release-gate.mjs
