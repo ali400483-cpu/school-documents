@@ -44,18 +44,52 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test real page with offline synthetic authentication
         run: node --test tests/auth-regression-browser.test.mjs
+  protected-preview-assets:
+    uses: ./.github/workflows/cloudflare-preview-config.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-external-evidence:
+    uses: ./.github/workflows/external-evidence-test.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-live-evidence:
+    uses: ./.github/workflows/live-evidence-v70-test.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-staging-contract:
+    uses: ./.github/workflows/v707-staging-baseline.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
   real-auth-release-gate:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: synthetic-auth-regression
+    needs:
+      - synthetic-auth-regression
+      - protected-preview-assets
+      - protected-external-evidence
+      - protected-live-evidence
+      - protected-staging-contract
     if: always()
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Require synthetic test success
-        if: needs.synthetic-auth-regression.result != 'success'
-        run: exit 1
+      - name: Require every protected test to succeed
+        env:
+          AUTH: ${{ needs.synthetic-auth-regression.result }}
+          PREVIEW: ${{ needs.protected-preview-assets.result }}
+          EXTERNAL: ${{ needs.protected-external-evidence.result }}
+          LIVE: ${{ needs.protected-live-evidence.result }}
+          BASELINE: ${{ needs.protected-staging-contract.result }}
+        run: |
+          set -eu
+          printf '%s\n' "auth=$AUTH" "preview=$PREVIEW" "external=$EXTERNAL" "live=$LIVE" "baseline=$BASELINE"
+          for result in "$AUTH" "$PREVIEW" "$EXTERNAL" "$LIVE" "$BASELINE"; do
+            if [ "$result" != success ]; then
+              echo 'RELEASE BLOCKED: a protected test did not succeed.'
+              exit 1
+            fi
+          done
       - name: Refuse release until real evidence is reviewed
         run: node scripts/auth-release-gate.mjs

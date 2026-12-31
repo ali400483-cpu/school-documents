@@ -1,5 +1,10 @@
 name: V70 live evidence pilot verification
 on:
+  workflow_call:
+    inputs:
+      candidate_sha:
+        required: true
+        type: string
   pull_request:
     branches: [main]
     paths:
@@ -27,6 +32,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          ref: ${{ inputs.candidate_sha || github.sha }}
       - name: Pure report checks
         run: |
           node --check live-evidence-v70.mjs
@@ -55,6 +61,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          ref: ${{ inputs.candidate_sha || github.sha }}
       - name: Verify review SQL and school/role isolation in disposable PostgreSQL
         env:
           PGPASSWORD: fixture-only-v70
