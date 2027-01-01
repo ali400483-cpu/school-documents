@@ -73,5 +73,6 @@ export function openV72Catalog(doc,{db,schoolId,schoolName,element,from,to,canVi
   }catch{if(ticket===seq&&live())message.textContent='تعذر اعتماد نتيجة التحليل؛ راجع المحتوى أو أعد المحاولة.';}
   finally{if(ticket===seq&&live())analyze.disabled=false;}
  }
- d.addEventListener('close',()=>{seq++;catalog=null;d.remove();},{once:true});d.showModal();void load();return d;
+ d.addEventListener('close',()=>{seq++;catalog=null;clearInterval(scopeMonitor);d.remove();},{once:true});
+ d.showModal();const scopeMonitor=setInterval(()=>{if(!live()){grid.replaceChildren();matching.replaceChildren();catalog=null;if(d.open)d.close();else clearInterval(scopeMonitor);}},400);void load();return d;
 }

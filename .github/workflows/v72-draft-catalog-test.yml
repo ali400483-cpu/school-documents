@@ -2,10 +2,10 @@ name: V72 draft catalog isolation
 on:
   push:
     branches: [draft/v72-tamkeen-unified-source-catalog]
-    paths: ['v72-draft/**', '.github/workflows/v72-draft-catalog-test.yml']
+    paths: ['index.html', 'v72-draft/**', '.github/workflows/v72-draft-catalog-test.yml']
   pull_request:
     branches: [fix/v71-evidence-folder-review-20270101]
-    paths: ['v72-draft/**', '.github/workflows/v72-draft-catalog-test.yml']
+    paths: ['index.html', 'v72-draft/**', '.github/workflows/v72-draft-catalog-test.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test catalog payload contract
-        run: node --test v72-draft/catalog.test.mjs v72-draft/features.test.mjs
+        run: node --test v72-draft/catalog.test.mjs v72-draft/features.test.mjs v72-draft/preview-integration.test.mjs
       - name: Test draft RPC in disposable local PostgreSQL only
         env:
           PGPASSWORD: fixture-only-v72
@@ -50,3 +50,25 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify desktop and mobile report view
         run: node --test v72-draft/catalog-view-browser.test.mjs
+  protected-external-evidence:
+    uses: ./.github/workflows/external-evidence-test.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-live-evidence:
+    uses: ./.github/workflows/live-evidence-v70-test.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-auth-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify disabled staging hook and protected authentication
+        run: |
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const html=fs.readFileSync('index.html','utf8');assert.equal((html.match(/const v72StagingConfig=null;/g)||[]).length,1);const code=html.split('<script type=\"module\">')[1].split('</script>')[0];fs.writeFileSync('/tmp/v72-index-check.mjs',code);"
+          node --check /tmp/v72-index-check.mjs
+          node scripts/protected-auth-contract.mjs
+          node --test tests/protected-auth-contract.test.mjs tests/auth-release-gate.test.mjs

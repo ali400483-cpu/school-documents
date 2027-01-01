@@ -415,6 +415,14 @@ async function tamkeenPicker(e,schoolId,standard=null){
  node('h3','الشواهد المرتبطة',b);const review=new Set();for(const x of linked){const l=node('div',null,b);node('p',x.title+' — '+({pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'مرفوض',revision_required:'يحتاج استكمالًا'}[x.status]||x.status),l);if(x.review_notes)node('p',x.review_notes,l);if(data.can_approve&&['pending','revision_required'].includes(x.status)){const c=node('input',null,l);c.type='checkbox';c.onchange=()=>c.checked?review.add(x.id):review.delete(x.id);}}
  if(data.can_approve){const notes=node('textarea',null,b);notes.placeholder='ملاحظات المراجعة';for(const [status,label] of [['approved','اعتماد المحدد'],['revision_required','طلب استكمال'],['rejected','رفض المحدد']])btn(b,label,async()=>{if(!review.size)return;check(await db.rpc('sd_tamkeen_review_v684',{...args,p_link_ids:[...review],p_status:status,p_notes:notes.value}));const hub=sdActiveEvidenceHub(e,schoolId);d.close();await sdRefreshEvidence(e,schoolId,status==='approved'?'تم اعتماد الشواهد المحددة للربط؛ يمكنك إضافة المزيد.':'تم تحديث حالة الشواهد؛ يمكنك متابعة الإضافة أو المراجعة.');if(!hub)await tamkeenPicker(e,schoolId,standard);});}
  d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();const cached=sdAIPeek(contextElement,schoolId);if(cached)aiStatus.textContent=sdAIStatusText(cached)+(cached.needed?.length?' · للاستكمال: '+cached.needed.join('؛ '):'');else void analyze();void refreshLive();timer=setInterval(()=>{if(!liveBody.contains(document.activeElement))void refreshLive();},15000);
+ // V72 preview is deliberately disabled until a separate staging origin and database are approved.
+ const v72StagingConfig=null;
+ if(v72StagingConfig&&data.can_approve===true&&user&&!user.is_anonymous&&editable&&!publicView&&school?.id===schoolId){
+  const actor=user.id,scope=()=>Boolean(d.open&&user?.id===actor&&!user.is_anonymous&&editable&&!publicView&&school?.id===schoolId);
+  void import('./v72-draft/preview-integration.mjs').then(mod=>{
+   if(scope())mod.mountV72Preview(document,{config:v72StagingConfig,origin:location.origin,dbUrl:db.supabaseUrl,db,parent:context,schoolId,schoolName:school?.name,elementId:e.id,canView:scope});
+  }).catch(()=>{if(scope())node('p','تعذر فتح معاينة V72؛ لم تتغير مصادر الشواهد الحالية.',context);});
+ }
 }
 
 function bridgeDialog(e,bridge,schoolId,standardTitle){

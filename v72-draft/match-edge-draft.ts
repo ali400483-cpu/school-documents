@@ -3,6 +3,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.49.8';
 import {validatePeriod} from './catalog.mjs';
 import {runMatch} from './match-service.mjs';
+import {loadCriterion} from './criterion.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 Deno.serve(async req=>{
  const origin=Deno.env.get('V72_ALLOWED_ORIGIN')||'';
@@ -25,8 +26,7 @@ Deno.serve(async req=>{
   try{validatePeriod(from,to);}catch{return reply({error:'Invalid period'},400);}
   const {data:payload,error:fe}=await db.rpc('sd_tamkeen_report_features_v72',{p_sd_school_id:schoolId,p_from:from,p_to:to});
   if(fe||!payload)return reply({error:'School source unavailable'},403);
-  const {data:element,error:ee}=await db.from('sd_elements').select('id,school_id,title,details,is_active').eq('school_id',schoolId).eq('id',elementId).eq('is_active',true).maybeSingle();
-  if(ee||!element)return reply({error:'Element unavailable'},403);
+  let element;try{element=await loadCriterion(db,{schoolId,elementId});}catch{return reply({error:'Element unavailable'},403);}
   const result=await runMatch({payload,element,options:{schoolId,from,to},model:async ({system,input})=>{
    const key=Deno.env.get('OPENAI_API_KEY');if(!key)throw Error('Unavailable');
    const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:Deno.env.get('OPENAI_MODEL')||'gpt-4.1-mini',temperature:0.1,max_completion_tokens:2200,response_format:{type:'json_object'},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(input)}]}),signal:AbortSignal.timeout(60000)});

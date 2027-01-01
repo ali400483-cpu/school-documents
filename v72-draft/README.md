@@ -63,3 +63,25 @@ Run: `node --test v72-draft/catalog.test.mjs`.
    preview before official publication.
 
 No production DDL or data mutation was used to develop this draft.
+
+## Staging picker integration (draft only)
+
+The existing Tamkeen picker now has an **inert** V72 hook in the draft branch.
+`v72StagingConfig=null` must remain disabled until an isolated staging origin
+and staging database have been reviewed and explicitly configured. The hook is
+only for authorized, non-anonymous administrators in the currently selected
+school; it blocks the known production databases and official domain. It does
+not replace the legacy ethics report. No data mutation or production deployment.
+The browser and proposed edge both fetch the official criterion through
+`sd_tamkeen_element_details_v684`, requiring the exact active element in the
+authorized school, combining its own and template details and excluding
+unverified suggestions. Choose the report dates (default last 30 Riyadh days).
+The report remains review-only; linking and approval require a separate,
+server-validated snapshot workflow. The view closes and removes visible data
+when the local signed-in school/session context becomes invalid.
+CI exercises the isolated report picker, scope and disabled staging hook, and
+re-runs the protected external evidence, legacy live evidence, and auth contracts.
+
+A real staging Supabase project is not configured in the current draft; do not
+create a billed project or deploy to production as a shortcut. Ejtaaz/supervision
+mappings and real model, role, snapshot and cross-school tests remain required.
