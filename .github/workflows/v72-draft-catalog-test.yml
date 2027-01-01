@@ -29,10 +29,24 @@ jobs:
         with:
           persist-credentials: false
       - name: Test catalog payload contract
-        run: node --test v72-draft/catalog.test.mjs
+        run: node --test v72-draft/catalog.test.mjs v72-draft/features.test.mjs
       - name: Test draft RPC in disposable local PostgreSQL only
         env:
           PGPASSWORD: fixture-only-v72
         run: |
           if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
           psql -h localhost -p 5432 -U postgres -d fixture_v72 -v ON_ERROR_STOP=1 -f v72-draft/catalog-postgres-test.sql
+          psql -h localhost -p 5432 -U postgres -d fixture_v72 -v ON_ERROR_STOP=1 -f v72-draft/features-postgres-test.sql
+  synthetic-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser test tools
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify desktop and mobile report view
+        run: node --test v72-draft/catalog-view-browser.test.mjs

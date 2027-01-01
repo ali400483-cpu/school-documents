@@ -1,0 +1,12 @@
+import {buildFeatureCatalog,makeMatchInput,validateMatchResult,MATCH_VERSION} from './features.mjs';
+export const MATCH_PROMPT='أنت خبير تقويم مدرسي. المطلوب ترشيح شواهد مساندة للمراجعة لا اعتماد مؤشر. الأساس نص المؤشر وتفاصيله وأمثلته المعتمدة مع خصائص مستخرجة من سجلات موثقة. هذه الخصائص أعداد لحقول وثائق أو مؤشرات ملاحظة أو إجراءات دعم مكتملة، لا نص الوثيقة الكامل ولا درجات الأشخاص ولا دليل تحقق المؤشر. لا تعتبر تطابق عنوان أو عدد السجلات دليلاً. استبعد اختلاف الموضوع والفئة والغرض. لا تعتبر التحضير تنفيذًا أو الملاحظة إثبات إتقان. لكل مصدر أعط kind supporting إذا وجد ارتباط موضوعي واضح بين خصائصه والمتطلب المحدد، وإلا unsuitable. اختر feature_keys من المصدر نفسه فقط؛ اذكر سببًا مرتبطًا بالمؤشر والمثال، وما يحتاج تحققًا، دون اختلاق وقائع أو درجات أو تواريخ. أجب JSON فقط {version:"V72-match-draft-1",results:[{source_type:"...",kind:"supporting"|"unsuitable",reason:"...",feature_keys:["..."],missing:["..."]}]}. لا تمنح اعتمادًا أو تقويمًا للخطة التشغيلية.';
+export async function runMatch({payload,element,options,model}){
+ const catalog=buildFeatureCatalog(payload,options);
+ const input=makeMatchInput(catalog,element,options);
+ if(!input.candidates.length)return {version:MATCH_VERSION,results:[]};
+ if(typeof model!=='function')throw Error('محرك الترشيح غير متاح.');
+ // Model receives only the sanitized official criterion plus verified aggregate features.
+ const response=await model({system:MATCH_PROMPT,input});
+ validateMatchResult(input,response);
+ return response;
+}
