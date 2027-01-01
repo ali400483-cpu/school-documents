@@ -5,6 +5,8 @@ on:
     paths:
       - 'index.html'
       - 'external-evidence-v6816.mjs'
+      - 'live-evidence-v70.mjs'
+      - 'tests/live-evidence-v70.test.mjs'
       - 'supabase/functions/sd-external-match-v6816/**'
       - 'tests/external-evidence*'
       - '.github/workflows/external-evidence-test.yml'
@@ -25,6 +27,8 @@ jobs:
         run: |
           node --check external-evidence-v6816.mjs
           node --test tests/external-evidence.test.mjs
+          node --check live-evidence-v70.mjs
+          node --test tests/live-evidence-v70.test.mjs
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1
