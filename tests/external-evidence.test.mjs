@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {driveFolderId,uniqueByHash} from '../external-evidence-v6816.mjs';
+import {driveFolderId,uniqueByHash,analyzeEvidenceBatches,MATCH_ENGINE_VERSION} from '../external-evidence-v6816.mjs';
 const code=fs.readFileSync(new URL('../supabase/functions/sd-external-match-v6816/index.ts',import.meta.url),'utf8').replace(/^import[^\n]*\n/,'').split('Deno.serve(')[0]+'\nexport {profile,scoreResult};';
 const {profile,scoreResult}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const e={title:'تدعم المدرسة حصول المعلمين على الرخصة المهنية',details:'توفير مواد تدريبية للرخصة المهنية للمعلمين وتخصيص وقت ودورات تدريبية ونتائج متابعة'};
@@ -33,4 +33,46 @@ test('External folders stay visible on the normal URL for authorized school admi
  assert.ok(html.includes("if(sdExternalFoldersEnabled())entry('المجلدات الخارجية"));
  assert.ok(html.includes("if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;"));
  assert.ok(!html.includes("get('external_evidence_pilot')"),'URL is not an access dependency');
+});
+
+
+test('prefer readable copy when identical content exists in different folders',()=>{
+ const records=[{id:'unread',content_sha256:'a',index_state:'unreadable'},{id:'partial',content_sha256:'a',index_state:'partial'},{id:'read',content_sha256:'a',index_state:'read'}];
+ assert.deepEqual(uniqueByHash(records).map(x=>x.id),['read']);
+});
+test('an empty proposed template cannot prove execution even with generic report words',()=>{
+ const f={...good,pages:[{label:'النص',text:'نموذج فارغ للرخصة المهنية للمعلمين. تقرير نتائج متابعة توقيع المشاركين. سيتم تنفيذ دورة تدريبية للرخصة المهنية.'}]};
+ const p=profile(e,f,1);assert.ok(p.evidence);assert.equal(p.practice,false);
+ assert.equal(scoreResult(f,p,model).dimensions.practice,0);
+});
+test('execution on an irrelevant page cannot support the criterion',()=>{
+ const f={...good,pages:[{label:'صفحة 1',text:'الرخصة المهنية للمعلمين، مراجع ومواد تدريبية وتخصيص وقت.'},{label:'صفحة 2',text:'تم تنفيذ برنامج التطوع وخدمة المجتمع.'}]};
+ const p=profile(e,f,1);assert.ok(p.evidence);
+ assert.equal(scoreResult(f,p,{...model,locations:[1]}).dimensions.practice,0);
+ assert.equal(scoreResult(f,p,{...model,locations:[2]}).score,null);
+});
+test('example points require a cited action from the official details',()=>{
+ const f={...good,pages:[{label:'النص',text:'الرخصة المهنية للمعلمين.'}]};
+ const p=profile(e,f,1);assert.ok(p.evidence);
+ const r=scoreResult(f,p,model);assert.equal(r.dimensions.examples,0);
+ assert.ok(r.missing.some(m=>m.includes('أمثلة/إجراءات')));
+});
+test('only actual cited ordinals can produce a score',()=>{
+ const r=scoreResult(good,profile(e,good,1),{...model,locations:[999]});
+ assert.equal(r.score,null);assert.equal(r.recommended,false);
+});
+const batchRows=Array.from({length:32},(_,i)=>({id:'file-'+i}));
+const response=ids=>({success:true,version:MATCH_ENGINE_VERSION,results:ids.map(file_id=>({file_id,engine_version:MATCH_ENGINE_VERSION,recommended:true}))});
+test('all folders analyzed in bounded batches with no silent omission',async()=>{
+ const sizes=[],progress=[];const r=await analyzeEvidenceBatches(batchRows,async ids=>{sizes.push(ids.length);return response(ids)},done=>progress.push(done));
+ assert.deepEqual(sizes,[15,15,2]);assert.deepEqual(progress,[15,30,32]);assert.equal(r.results.size,32);assert.equal(r.error,null);
+});
+test('partial failure retains the already completed results, not the failed batch',async()=>{
+ let call=0;const r=await analyzeEvidenceBatches(batchRows,async ids=>{if(++call===2)throw Error('network');return response(ids)});
+ assert.equal(r.done,15);assert.equal(r.results.size,15);assert.equal(r.total,32);assert.equal(r.error,'network');
+});
+test('reject stale deployment and incomplete or cross-batch responses',async()=>{
+ for(const wrong of [ids=>({...response(ids),version:'old'}),ids=>({...response(ids),results:response(ids).results.slice(1)}),ids=>({...response(ids),results:response(ids).results.map((r,i)=>i===0?{...r,file_id:'other-school'}:r)})]){
+  const r=await analyzeEvidenceBatches(batchRows,async ids=>wrong(ids));assert.equal(r.done,0);assert.equal(r.results.size,0);assert.ok(r.error);
+ }
 });
