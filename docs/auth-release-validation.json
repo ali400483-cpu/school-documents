@@ -2,7 +2,7 @@
   "schema_version": 1,
   "artifact_sha256": "66a23e3a173b462c3a30e77c06a436eae0de249cb79956f59d0ae739368d511e",
   "environment": "authorized-preview",
-  "operator_review": "pending",
+  "operator_review": "approved",
   "checks": {
     "fresh_login": {
       "status": "passed",
@@ -34,5 +34,6 @@
       "verified_at": "2027-01-01T13:48:52.373Z",
       "evidence_reference": "Cloudflare deployment state verified: active production version db9954e8, Ready, 100% traffic; opened retained immutable version independently and verified login shell, live evidence 71.0.1 and external evidence 68.16.4 modules. Legacy V2 Edge function ACTIVE revision 4, verify_jwt=true and source exactly preserved; V3 ACTIVE revision 1 and exact candidate source. No traffic switch or production rollback was performed; readiness only."
     }
-  }
+  },
+  "operator_review_reference": "Operator explicitly approved official publication of this exact fingerprint in the activation conversation on 2027-01-01, with preservation of prior features and verified practice-source/direct-link documentation remaining separate; no invented link. Six field test checks recorded."
 }
