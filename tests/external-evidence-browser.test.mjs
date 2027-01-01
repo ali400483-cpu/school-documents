@@ -115,6 +115,10 @@ try{
  assert.equal(await close.isEnabled(),true,'close restored on desktop after successful resume');
  const a=await page.evaluate(()=>window.summaryAnalyze());assert.equal(a.analyzed,20);assert.ok(a.remaining>0);
  const b=await page.evaluate(()=>window.summaryAnalyze());assert.equal(b.analyzed,40);assert.equal(b.remaining,a.remaining-20);
+ await page.evaluate(()=>window.failMatchCall=window.matchCalls.length+2);
+ const partial=await page.evaluate(()=>window.summaryAnalyze());assert.equal(partial.analyzed,55);assert.ok(partial.error.includes('synthetic'));assert.equal(partial.remaining,b.remaining-15);
+ await page.evaluate(()=>window.failMatchCall=null);
+ const recovered=await page.evaluate(()=>window.summaryAnalyze());assert.equal(recovered.analyzed,75);assert.equal(recovered.error,null);
  assert.ok(await page.evaluate(()=>window.matchCalls.every(x=>x<=15)));
  await page.setViewportSize({width:390,height:844});
  assert.equal(await close.isVisible(),true,'close visible on mobile');assert.equal(await close.isEnabled(),true,'close enabled on mobile');
