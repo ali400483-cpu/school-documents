@@ -1,38 +1,38 @@
 {
   "schema_version": 1,
-  "artifact_sha256": null,
-  "environment": "not_verified",
+  "artifact_sha256": "66a23e3a173b462c3a30e77c06a436eae0de249cb79956f59d0ae739368d511e",
+  "environment": "authorized-preview",
   "operator_review": "pending",
   "checks": {
     "fresh_login": {
       "status": "pending",
       "verified_at": null,
-      "evidence_reference": "New candidate: prior unsuccessful preview login is not treated as approval."
+      "evidence_reference": "Operator supplied screenshot on 2027-01-01 of successful admin dashboard access at exact Cloudflare preview 3aa3e01d. Dedicated fresh QA login not yet independently verified; qa-admin-a is absent from this Auth project."
     },
     "existing_session": {
       "status": "pending",
       "verified_at": null,
-      "evidence_reference": null
+      "evidence_reference": "Authenticated operator dashboard observed via the submitted screenshot; session persistence following reload has not been demonstrated."
     },
     "recovery_delivery_and_link": {
       "status": "pending",
       "verified_at": null,
-      "evidence_reference": null
+      "evidence_reference": "Read-only live catalog check: isolated test school exists but there are no designated synthetic QA accounts or confirmed deliverable QA mailboxes; no reset sent to a real operational account."
     },
     "authorized_and_denied_roles": {
       "status": "pending",
       "verified_at": null,
-      "evidence_reference": null
+      "evidence_reference": "Live read-only transaction under authenticated synthetic nonmember claims: nonmember_denied=true; folders_hidden=true; files_hidden=true; assessments_hidden=true. All five relevant tables have RLS. Operator admin dashboard observed; authenticated QA positive/negative role flows not yet independently verified."
     },
     "integrated_evidence_report": {
       "status": "pending",
       "verified_at": null,
-      "evidence_reference": null
+      "evidence_reference": "Production candidate includes live evidence 71.0.1 and external evidence 68.16.7; synthetic live report, hub and external matching tests passed. Real integrated source report review pending."
     },
     "rollback_readiness": {
-      "status": "pending",
-      "verified_at": null,
-      "evidence_reference": null
+      "status": "passed",
+      "verified_at": "2027-01-01T13:48:52.373Z",
+      "evidence_reference": "Cloudflare deployment state verified: active production version db9954e8, Ready, 100% traffic; opened retained immutable version independently and verified login shell, live evidence 71.0.1 and external evidence 68.16.4 modules. Legacy V2 Edge function ACTIVE revision 4, verify_jwt=true and source exactly preserved; V3 ACTIVE revision 1 and exact candidate source. No traffic switch or production rollback was performed; readiness only."
     }
   }
 }
