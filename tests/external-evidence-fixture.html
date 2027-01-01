@@ -14,11 +14,13 @@ class Q{
  return Promise.resolve(ret(res)).then(resolve,reject);}catch(e){return Promise.reject(e).then(resolve,reject);}}
 }
 const db={from:t=>new Q(t),storage:{from:b=>({upload:async(k,v)=>{await new Promise(r=>setTimeout(r,8));objects.set(b+'/'+k,v);return ret({path:k})},download:async(k)=>ret(objects.get(b+'/'+k)),remove:async(keys)=>{for(const k of keys)objects.delete(b+'/'+k);return ret([])},createSignedUrl:async()=>ret({signedUrl:'https://example.com/test'})})},functions:{invoke:async(n,{body})=>{
+ if(n!=='sd-external-match-v6816-v3')return {data:null,error:{message:'wrong endpoint'}};
  window.matchCalls.push(body.file_ids.length);
+ if(window.failMatchCall===window.matchCalls.length)return {data:null,error:{message:'synthetic batch failure'}};
  const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(element.title+'\n'+element.details))),v=>v.toString(16).padStart(2,'0')).join('');
- const results=body.file_ids.map((file_id,i)=>({file_id,recommended:window.matchMode==="none"?false:window.matchMode==="mixed"?i===0:true,supporting:window.matchMode==="mixed"&&i===1,score:window.matchMode==="none"?25:window.matchMode==="mixed"?[90,53,15][i]:90,reason:'صلة واضحة بالمؤشر',dimensions:{indicator:30,details:25,examples:20,practice:10,validity:5},locations:['النص'],missing:[],engine_version:'V68.16-content-features-2'}));
+ const results=body.file_ids.map((file_id,i)=>({file_id,recommended:window.matchMode==="none"?false:window.matchMode==="mixed"?i===0:true,supporting:window.matchMode==="mixed"&&i===1,score:window.matchMode==="none"?25:window.matchMode==="mixed"?[90,53,15][i]:90,reason:'صلة واضحة بالمؤشر',dimensions:{indicator:30,details:25,examples:20,practice:10,validity:5},locations:['النص'],missing:[],engine_version:'V68.16-content-features-3'}));
  for(const r of results){const f=tables.sd_external_files.find(x=>x.id===r.file_id);tables.sd_external_assessments.push({school_id:body.school_id,element_id:body.element_id,criterion_hash:key,engine_version:r.engine_version,file_id:f.id,content_sha256:f.content_sha256,result:{...r,indexed_at:f.indexed_at}});}
- return ret({success:true,results});
+ return ret({success:true,version:'V68.16-content-features-3',results:results.map(r=>({...r,indexed_at:tables.sd_external_files.find(x=>x.id===r.file_id).indexed_at}))});
 }}};
 const element={id:'e1',title:'التطوع',details:'تنفيذ أنشطة التطوع وخدمة المجتمع'};
 window.testDB=db;window.testElement=element;window.testTables=tables;window.linkEvents=[];window.matchMode="all";window.matchCalls=[];
