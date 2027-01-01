@@ -1,4 +1,4 @@
-// V68.16.4 - bounded import and analysis, persistent per-indicator recommendations.
+// V68.16.7 - preserve V71 workflow, version-specific analysis and safe partial results.
 const BUCKET='sd-external-evidence', FOLDERS='sd_external_folders', FILES='sd_external_files', MAX_BYTES=50*1024*1024, MAX_TEXT=160000, MAX_PAGES=100;
 export const IMPORT_BATCH_FILES=20, IMPORT_BATCH_BYTES=100*1024*1024;
 export function fitsImportBatch(count,bytes,nextBytes){return count<IMPORT_BATCH_FILES&&Number.isFinite(nextBytes)&&nextBytes>0&&nextBytes<=MAX_BYTES&&bytes+nextBytes<=IMPORT_BATCH_BYTES;}
@@ -7,7 +7,8 @@ export function driveFolderId(input){
  try{const u=new URL(input.trim());if(u.protocol!=='https:'||u.hostname!=='drive.google.com'||u.username||u.password||u.port)return null;const id=u.pathname.match(/\/folders\/([A-Za-z0-9_-]+)(?:\/|$)/)?.[1]||(u.pathname==='/open'?u.searchParams.get('id'):null);return /^[A-Za-z0-9_-]{10,180}$/.test(id||'')?id:null;}catch{return null;}
 }
 export function uniqueByHash(rows){
- const seen=new Set();return rows.filter(x=>{if(seen.has(x.content_sha256))return false;seen.add(x.content_sha256);return true;});
+ const rank={read:3,partial:2,unreadable:1},best=new Map();
+ for(const row of rows){const old=best.get(row.content_sha256);if(!old||(rank[row.index_state]||0)>(rank[old.index_state]||0))best.set(row.content_sha256,row);}return [...best.values()];
 }
 const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
 const digest=async file=>hex(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
@@ -131,7 +132,8 @@ async function rows(db,table,filter,cols='*',order='id'){
  const out=[];for(let from=0;;from+=500){const q=filter(db.from(table).select(cols)).order(order,{ascending:true}).range(from,from+499),batch=check(await q)||[];out.push(...batch);if(batch.length<500)break;}return out;
 }
 const fileCols='id,folder_id,relative_path,file_name,drive_file_id,content_sha256,object_path,mime_type,file_size,index_state,present,indexed_at';
-const MATCH_ENGINE='V68.16-content-features-2';
+export const MATCH_ENGINE='V68.16-content-features-3';
+export const MATCH_FUNCTION='sd-external-match-v6816-v3';
 export function validExternalResults(files,assessments){
  const byId=new Map(files.map(f=>[f.id,f])),out=new Map();
  for(const a of assessments){const f=byId.get(a.file_id);if(f&&f.present&&f.index_state!=='unreadable'&&f.content_sha256===a.content_sha256&&f.indexed_at&&f.indexed_at===a.result?.indexed_at&&a.result?.engine_version===MATCH_ENGINE&&a.result.file_id===f.id)out.set(f.id,a.result);}
@@ -143,6 +145,14 @@ async function savedExternalResults(db,schoolId,element,files){
  const assessments=await rows(db,'sd_external_assessments',q=>q.eq('school_id',schoolId).eq('element_id',element.id).eq('criterion_hash',criterion).eq('engine_version',MATCH_ENGINE),'file_id,content_sha256,result','file_id');
  return validExternalResults(files,assessments);
 }
+export function validateAnalysisBatch(batch,data){
+ if(!data?.success)throw Error(data?.error||'تعذر التحليل الذكي');
+ if(data.version!==MATCH_ENGINE)throw Error('إصدار محرك الترشيح لا يطابق الواجهة؛ لم تُعتمد نتائج الدفعة.');
+ const expected=new Map(batch.map(f=>[f.id,f]));
+ const response=data.results;
+ if(!Array.isArray(response)||response.length!==batch.length||new Set(response.map(r=>r?.file_id)).size!==batch.length||response.some(r=>!expected.has(r?.file_id)||r.engine_version!==MATCH_ENGINE||!expected.get(r.file_id).indexed_at||r.indexed_at!==expected.get(r.file_id).indexed_at))throw Error('نتيجة الدفعة غير مكتملة أو تغير فهرس الملف؛ أعد التحليل.');
+ return response;
+}
 export async function analyzeExternalSource({db,schoolId,element,analyze=false,onProgress=()=>{}}){
  const active=await rows(db,FOLDERS,q=>q.eq('school_id',schoolId).eq('archived',false),'id');
  const ids=new Set(active.map(f=>f.id));
@@ -150,18 +160,19 @@ export async function analyzeExternalSource({db,schoolId,element,analyze=false,o
  const existing=check(await db.from('sd_evidence').select('external_content_sha256').eq('school_id',schoolId).eq('element_id',element.id))||[];
  const attached=new Set(existing.map(x=>x.external_content_sha256).filter(Boolean));
  const ready=all.filter(f=>f.index_state!=='unreadable'&&!attached.has(f.content_sha256));
- const results=await savedExternalResults(db,schoolId,element,ready);
+ const results=await savedExternalResults(db,schoolId,element,ready);let analysisError=null;
  if(analyze&&String(element.details||'').trim()){
   const pending=ready.filter(f=>!results.has(f.id)).slice(0,IMPORT_BATCH_FILES);
   for(let i=0;i<pending.length;i+=15){
    const batch=pending.slice(i,i+15);onProgress(results.size,ready.length);
-   const data=check(await db.functions.invoke('sd-external-match-v6816',{body:{school_id:schoolId,element_id:element.id,file_ids:batch.map(f=>f.id)}}));
-   if(!data?.success)throw Error(data?.error||'تعذر التحليل الذكي');
-   const expected=new Set(batch.map(f=>f.id));for(const r of data.results||[])if(expected.has(r.file_id))results.set(r.file_id,r);
-   if(batch.some(f=>!results.has(f.id)))throw Error('لم يكتمل تحليل جميع ملفات الدفعة.');
+   try{
+    const data=check(await db.functions.invoke(MATCH_FUNCTION,{body:{school_id:schoolId,element_id:element.id,file_ids:batch.map(f=>f.id)}}));
+    for(const r of validateAnalysisBatch(batch,data))results.set(r.file_id,r);
+    onProgress(results.size,ready.length);
+   }catch(e){analysisError=e?.message||'تعذر التحليل الذكي';break;}
   }
  }
- return {files:all.length,eligible:ready.length,analyzed:results.size,recommended:[...results.values()].filter(x=>x.recommended===true).length,supporting:[...results.values()].filter(x=>!x.recommended&&x.supporting===true).length,remaining:Math.max(0,ready.length-results.size),results};
+ return {files:all.length,eligible:ready.length,analyzed:results.size,recommended:[...results.values()].filter(x=>x.recommended===true).length,supporting:[...results.values()].filter(x=>!x.recommended&&x.supporting===true).length,remaining:Math.max(0,ready.length-results.size),results,error:analysisError};
 }
 export async function openExternalEvidence({db,schoolId,userId,element,goBack,afterLink,afterClose,clientIdDefault=''}){
  const d=dom('dialog',document.body);d.className='bridge-picker sd-external-evidence';d.setAttribute('aria-label','المجلدات الخارجية للشواهد');
@@ -282,7 +293,7 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
   const attached=new Set(existing.map(x=>x.external_content_sha256).filter(Boolean));for(const h of attached)selected.delete(h);
   const analyze=button(pick,'تحليل محتوى المجلدات',()=>work(async()=>{
    const r=await analyzeExternalSource({db,schoolId,element,analyze:true,onProgress:(done,total)=>{status.textContent='التحليل الذكي: '+done+' / '+total;}});results=r.results;selected.clear();
-   status.textContent='تم تحليل '+r.analyzed+' ملف — '+r.recommended+' مرشح، '+r.supporting+' مساند يحتاج استكمالًا. '+(r.remaining?'متبقي '+r.remaining+' ملف — استكمل التحليل على دفعة أخرى.':r.recommended+r.supporting?'راجع المرشحات قبل الربط.':'لم يُعثر على شاهد مناسب.');await drawPicker();
+   status.textContent='تم تحليل '+r.analyzed+' ملف — '+r.recommended+' مرشح، '+r.supporting+' مساند يحتاج استكمالًا. '+(r.error?'تعذرت دفعة: '+r.error+'؛ احتُفظ بالنتائج السابقة واستكمل المتبقي.':r.remaining?'متبقي '+r.remaining+' ملف — استكمل التحليل على دفعة أخرى.':r.recommended+r.supporting?'راجع المرشحات قبل الربط.':'لم يُعثر على شاهد مناسب.');await drawPicker();
   }));analyze.disabled=!rows.some(x=>x.index_state!=='unreadable'&&!attached.has(x.content_sha256));
   const summary=dom('p',pick);summary.className='sd-external-summary';
   const search=field(pick,'البحث داخل النتائج','search');search.placeholder='اسم الملف أو المجلد';
