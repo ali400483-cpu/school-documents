@@ -69,7 +69,7 @@ const sdActionLabels=[
 function sdEvidenceActionLabels(v){const n=sdEvidenceNorm(v);return sdActionLabels.filter(x=>x[1].test(n)).map(x=>x[0]);}
 function sdSafeCriterion(v){return String(v||'').replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|(?:\+?\d[\d\s-]{7,}\d)/g,'[محجوب]').slice(0,2200);}
 
-const VERSION="V68.16-content-features-2";
+const VERSION="V68.16-content-features-3";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,x-client-info,apikey,content-type","Access-Control-Allow-Methods":"POST,OPTIONS"};
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,7 +85,10 @@ function profile(e,file,n){
  const gate=sdEvidenceGate(e,{title:"",description:content},"external");
  if(!gate.allowed)return {rejected:gate.reason};
  const detail=sdEvidenceWords(e.details),criterion=sdEvidenceWords(e.title),topic=sdEvidenceTopicKeys(e.title+" "+e.details);
+ // Only terms from the public criterion may leave the local analysis. Keep each
+ // illustrative example separate to distinguish actual semantic relevance from a generic topic hit.
  const requiredActions=sdEvidenceActionLabels(e.details);
+ const examples=String(e.details||"").split(/[،؛;\n]+/).map((v,i)=>({id:i+1,words:sdEvidenceWords(v)})).filter(v=>v.words.length>=3).slice(0,16);
  const pages=valid.map((p,i)=>{
   const words=new Set(sdEvidenceWords(p.text)), matched=detail.filter(w=>words.has(w)), core=criterion.filter(w=>words.has(w));
   const shared=sdEvidenceTopicKeys(p.text).filter(x=>topic.includes(x)),text=norm(p.text),actions=sdEvidenceActionLabels(p.text);
@@ -97,15 +100,17 @@ function profile(e,file,n){
   const planOnly=template||(future&&!completed);
   const practice=!planOnly&&(completed||measured);
   const exampleActions=actions.filter(a=>requiredActions.includes(a));
+  const reference_matches=examples.map(x=>({example_id:x.id,matched_words:x.words.filter(w=>words.has(w)),reference_word_count:x.words.length})).filter(x=>x.matched_words.length>=3&&x.matched_words.length/x.reference_word_count>=0.5);
+  const audience=sdEvidenceAudience(p.text);
   const dated=/\b(?:19|20|14)\d{2}\b|[٠-٩]{4}|(?:\d{1,2}[/.-]){2}\d{2,4}/.test(p.text);
-  return {ordinal:i+1,label:safeLabel(p.label),topic_labels:sdEvidenceTopicLabels(shared),matched_detail_words:matched.slice(0,20),matched_indicator_words:core.slice(0,12),actions,matched_example_actions:exampleActions,practice_signal:practice,plan_only_signal:planOnly,date_signal:dated,rank:shared.length*8+matched.length*2+core.length*3+(practice?2:0)};
+  return {ordinal:i+1,label:safeLabel(p.label),topic_labels:sdEvidenceTopicLabels(shared),audience,reference_matches,matched_detail_words:matched.slice(0,20),matched_indicator_words:core.slice(0,12),actions,matched_example_actions:exampleActions,practice_signal:practice,plan_only_signal:planOnly,date_signal:dated,rank:shared.length*8+matched.length*2+core.length*3+reference_matches.length*5+(practice?2:0)};
  }).filter(p=>p.topic_labels.length>0||p.matched_indicator_words.length>0||p.matched_detail_words.length>=2).sort((a,b)=>b.rank-a.rank).slice(0,12);
  if(!pages.length)return {rejected:"لا توجد مواضع واضحة تربط المحتوى بالمؤشر."};
  const matches=[...new Set(pages.flatMap(p=>p.matched_detail_words))];
- const evidence={candidate_id:n,read_state:file.index_state,matched_topics:sdEvidenceTopicLabels(gate.shared),public_criterion_words:gate.coreHits.slice(0,24),detail_coverage:detail.length?Math.round(100*matches.length/detail.length):0,page_features:pages.map(({label,rank,...p})=>p)};
- return {evidence,pages,practice:pages.some(x=>x.practice_signal&&!x.plan_only_signal),partial:file.index_state!=="read"};
+ const evidence={candidate_id:n,read_state:file.index_state,matched_topics:sdEvidenceTopicLabels(gate.shared),public_criterion_words:gate.coreHits.slice(0,24),reference_examples:examples,detail_coverage:detail.length?Math.round(100*matches.length/detail.length):0,page_features:pages.map(({label,rank,...p})=>p)};
+ return {evidence,pages,practice:pages.some(x=>x.practice_signal&&!x.plan_only_signal),partial:file.index_state!=="read",referenceSupport:pages.some(p=>p.reference_matches.length>0&&p.topic_labels.length>0)};
 }
-function reject(file,reason){return {file_id:file.id,recommended:false,score:null,reason,locations:[],missing:[],analysis_basis:"content_gate",engine_version:VERSION};}
+function reject(file,reason){return {file_id:file.id,recommended:false,supporting:false,score:null,reason,locations:[],missing:[],analysis_basis:"content_gate",engine_version:VERSION};}
 function scoreResult(file,prof,m){
  if(!m||!m.dimensions||typeof m.reason!=="string"||!m.reason.trim())return reject(file,"لم يثبت التحليل ملاءمة المحتوى بما يكفي.");
  const values={};for(const [key,max] of Object.entries(dimensions)){const v=m.dimensions[key];if(!Number.isInteger(v)||v<0||v>max)return reject(file,"نتيجة تقييم غير صالحة؛ أعد التحليل.");values[key]=v;}
@@ -113,7 +118,7 @@ function scoreResult(file,prof,m){
  const cited=prof.pages.filter(p=>ords.has(p.ordinal));
  if(!cited.length)return reject(file,"لم يحدد التحليل موضعًا حقيقيًا للصلة في الملف.");
  const citedPractice=cited.some(p=>p.practice_signal&&!p.plan_only_signal);
- const citedExamples=cited.some(p=>p.matched_example_actions.length>0);
+ const citedExamples=cited.some(p=>p.matched_example_actions.length>0||p.reference_matches.length>0);
  if(!citedPractice)values.practice=0;
  // The official field combines examples/details. Score examples only against
  // concrete action types from that field, and never invent separate examples.
@@ -123,8 +128,11 @@ function scoreResult(file,prof,m){
  if(prof.partial){values.details=Math.min(values.details,20);values.examples=Math.min(values.examples,12);}
  const locations=cited.map(p=>p.label);
  const score=Object.values(values).reduce((a,b)=>a+b,0);
- const recommended=score>=60&&values.indicator>=20&&values.details>=12&&locations.length>0;
- return {file_id:file.id,recommended,score,reason:sdSafeCriterion(m.reason).slice(0,800),dimensions:values,locations:[...new Set(locations)],missing:[...(Array.isArray(m.missing)?m.missing.filter(x=>typeof x==="string").slice(0,5).map(x=>sdSafeCriterion(x).slice(0,200)):[]),...(prof.partial?["القراءة جزئية؛ راجع المواضع غير المقروءة."]:[]),...(!citedPractice?["إثبات الممارسة الفعلية يحتاج تحققًا من المواضع المشار إليها."]:[]),...(!citedExamples?["لم تثبت مواضع صريحة لأمثلة/إجراءات المرجع؛ راجعها يدويًا."]:[]),"تحقق من تاريخ الوثيقة وصلاحيتها وأصالتها يدويًا."],analysis_basis:"read_content_features",engine_version:VERSION};
+ const recommended=m.kind==="direct"&&score>=60&&values.indicator>=20&&values.details>=12&&locations.length>0;
+ // Supporting evidence is an independent outcome, not a relaxed direct recommendation.
+ // Require actual same-page coverage of a reference example and explicit model classification.
+ const supporting=!recommended&&m.kind==="supporting"&&score>=45&&values.indicator>=15&&values.details>=15&&values.examples>=6&&locations.length>0&&prof.referenceSupport&&prof.pages.some(p=>ords.has(p.ordinal)&&p.reference_matches.length>0&&p.topic_labels.length>0);
+ return {file_id:file.id,recommended,supporting,score,reason:sdSafeCriterion(m.reason).slice(0,800),dimensions:values,locations:[...new Set(locations)],missing:[...(Array.isArray(m.missing)?m.missing.filter(x=>typeof x==="string").slice(0,5).map(x=>sdSafeCriterion(x).slice(0,200)):[]),...(prof.partial?["القراءة جزئية؛ راجع المواضع غير المقروءة."]:[]),...(!citedPractice?["إثبات الممارسة الفعلية يحتاج تحققًا من المواضع المشار إليها."]:[]),...(!citedExamples?["لم تثبت مواضع صريحة لأمثلة/إجراءات المرجع؛ راجعها يدويًا."]:[]),"تحقق من تاريخ الوثيقة وصلاحيتها وأصالتها يدويًا."],analysis_basis:"read_content_features",engine_version:VERSION};
 }
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return reply({error:"Method not allowed"},405);
@@ -137,15 +145,15 @@ Deno.serve(async req=>{
   const {data:e,error:ee}=await db.from("sd_elements").select("id,title,details").eq("school_id",sid).eq("id",eid).eq("is_active",true).maybeSingle();if(ee||!e)return reply({error:"العنصر غير متاح"},403);
   if(!String(e.details||"").trim())return reply({error:"لا توجد أمثلة وتفاصيل معتمدة"},422);
   const criterionHash=await sha(e.title+"\n"+e.details);
-  const [fr,cr]=await Promise.all([db.from("sd_external_files").select("id,content_sha256,index_state,pages,sd_external_folders!inner(archived)").eq("school_id",sid).in("id",[...new Set(ids)]).eq("present",true).eq("sd_external_folders.archived",false),db.from("sd_external_assessments").select("file_id,content_sha256,result").eq("school_id",sid).eq("element_id",eid).eq("criterion_hash",criterionHash).eq("engine_version",VERSION).in("file_id",ids)]);
+  const [fr,cr]=await Promise.all([db.from("sd_external_files").select("id,content_sha256,index_state,pages,indexed_at,sd_external_folders!inner(archived)").eq("school_id",sid).in("id",[...new Set(ids)]).eq("present",true).eq("sd_external_folders.archived",false),db.from("sd_external_assessments").select("file_id,content_sha256,result").eq("school_id",sid).eq("element_id",eid).eq("criterion_hash",criterionHash).eq("engine_version",VERSION).in("file_id",ids)]);
   if(fr.error||cr.error)return reply({error:"تعذر قراءة الفهرس الخاص بالمدرسة"},502);if(fr.data.length!==new Set(ids).size)return reply({error:"ملفات غير متاحة للمدرسة"},403);
   const cache=new Map(cr.data.map(x=>[x.file_id,x])),results=[],pending=[],fresh=[];
-  for(const f of fr.data){const saved=cache.get(f.id);if(saved?.content_sha256===f.content_sha256){results.push(saved.result);continue;}
+  for(const f of fr.data){const saved=cache.get(f.id);if(saved?.content_sha256===f.content_sha256&&saved.result?.indexed_at===f.indexed_at){results.push(saved.result);continue;}
    const p=profile(e,f,pending.length+1);if(!p||p.rejected){fresh.push({f,r:reject(f,p?.rejected||"لم يُقرأ محتوى قابل للتحليل.")});continue;}pending.push({f,p});
   }
   if(pending.length){
    const key=Deno.env.get("OPENAI_API_KEY");if(!key)return reply({error:"خدمة الذكاء غير مهيأة"},503);
-   const prompt="أنت خبير تقويم مدرسي. حلل المؤشر وأمثلته وتفاصيله مع خصائص مأخوذة من محتوى الملفات المقروءة، لا أسماء الملفات. الخصائص ليست نص الوثيقة الكامل ولا تثبت أصالتها. لا تخترع وقائع أو تواريخ أو ممارسات. فرق بين شاهد مباشر، مساند، ونموذج/خطة غير منفذة. استبعد اختلاف الموضوع والفئة. لا تخلط نافس والرخصة المهنية. أعط لكل مرشح نتيجة JSON فقط بصيغة {results:[{candidate_id:1,dimensions:{indicator:0,details:0,examples:0,practice:0,validity:0},reason:'سبب محدد مرتبط بالمؤشر دون دعوى تحقق',locations:[1],missing:['متطلب غير مثبت']}]}؛ النقاط أعداد صحيحة من 0 حتى: indicator 30,details 30,examples 20,practice 10,validity 10. لا تمنح الممارسة إذا لم يوجد practice_signal في الموضع المستشهد به، ولا تمنح الأمثلة إذا لم توجد matched_example_actions في الموضع نفسه. حقل examples_and_details هو المرجع الموحّد؛ لا تخترع تقسيمًا رسميًا له. لا تعتبر اسم التقرير أو النموذج غير المنفذ ممارسة. ولا الصلاحية المؤكدة من date_signal وحدها. لا تختلق اقتباسات؛ استخدم فقط أرقام ordinal الفعلية من page_features. إذا كانت الصلة ضعيفة أعط درجة منخفضة أو لا ترشحه. النتائج تقدير داخلي يتطلب مراجعة بشرية.";
+   const prompt="أنت خبير تقويم مدرسي. حلل المؤشر وأمثلته وتفاصيله مع خصائص مأخوذة من محتوى الملفات المقروءة، لا أسماء الملفات. الخصائص ليست نص الوثيقة الكامل ولا تثبت أصالتها. لا تخترع وقائع أو تواريخ أو ممارسات. فرق بين شاهد مباشر، مساند، ونموذج/خطة غير منفذة. قيّم ملاءمة موضوع المؤشر (indicator) بذاتها استنادًا إلى الموضوع والفئة المستهدفة وعبارات المؤشر والمرجع المتطابقة في الصفحة؛ عدم وجود دليل تنفيذ ليس انعدام صلة موضوعية، ويخص بند الممارسة لا بند الموضوع. لا تمنح درجة ملاءمة عالية لمجرد كلمات عامة أو تطابق موضوع واسع. reference_matches تتضمن كلمات من المثال المرجعي العام متطابقة في الصفحة نفسها، لا نص الملف أو إثبات التنفيذ. أدلة إرشادية أو مواد توعوية متصلة فعلا بالمؤشر قد تكون مساندة لا تثبت حدوث النشاط. صنّف kind=direct أو supporting أو unsuitable بحسب قوة الصلة ونوع الإثبات. استبعد اختلاف الموضوع والفئة. لا تخلط نافس والرخصة المهنية. أعط لكل مرشح نتيجة JSON فقط بصيغة {results:[{candidate_id:1,kind:'supporting',dimensions:{indicator:0,details:0,examples:0,practice:0,validity:0},reason:'سبب محدد مرتبط بالمؤشر دون دعوى تحقق',locations:[1],missing:['متطلب غير مثبت']}]}؛ النقاط أعداد صحيحة من 0 حتى: indicator 30,details 30,examples 20,practice 10,validity 10. لا تمنح الممارسة إذا لم يوجد practice_signal في الموضع المستشهد به، ولا تمنح الأمثلة بلا reference_matches أو matched_example_actions في الموضع المشار إليه. حقل examples_and_details هو المرجع الموحّد؛ لا تخترع تقسيمًا رسميًا له. لا تعتبر نموذجًا فارغًا ممارسة. ولا الصلاحية المؤكدة من date_signal وحدها. لا تختلق اقتباسات؛ استخدم فقط أرقام ordinal الفعلية من page_features. إذا كانت الصلة ضعيفة أعط درجة منخفضة ولا ترشحه. اكتب السبب والنواقص بالعربية الواضحة بلا مصطلحات تقنية إنجليزية مثل date_signal. النتائج تقدير داخلي يتطلب مراجعة بشرية.";
    const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:Deno.env.get("OPENAI_MODEL")||"gpt-4.1-mini",temperature:0.1,max_completion_tokens:6500,response_format:{type:"json_object"},messages:[{role:"system",content:prompt},{role:"user",content:JSON.stringify({criterion:{title:sdSafeCriterion(e.title),examples_and_details:sdSafeCriterion(e.details)},candidates:pending.map(x=>x.p.evidence)})}]}),signal:AbortSignal.timeout(85000)});
    if(!response.ok)return reply({error:"تعذر التحليل الذكي؛ لم تُمنح درجات تقديرية"},502);
    const raw=await response.json(),out=JSON.parse(raw.choices?.[0]?.message?.content||"{}");if(!Array.isArray(out.results))return reply({error:"استجابة التحليل غير صالحة"},502);
@@ -153,7 +161,7 @@ Deno.serve(async req=>{
    for(let i=0;i<pending.length;i++){const {f,p}=pending[i];fresh.push({f,r:scoreResult(f,p,map.get(i+1))});}
   }
   if(fresh.length){
-   const save=await db.from("sd_external_assessments").upsert(fresh.map(({f,r})=>({school_id:sid,element_id:eid,file_id:f.id,content_sha256:f.content_sha256,criterion_hash:criterionHash,engine_version:VERSION,result:r,assessed_at:new Date().toISOString()})),{onConflict:"school_id,element_id,file_id"});
+   const save=await db.from("sd_external_assessments").upsert(fresh.map(({f,r})=>({school_id:sid,element_id:eid,file_id:f.id,content_sha256:f.content_sha256,criterion_hash:criterionHash,engine_version:VERSION,result:{...r,indexed_at:f.indexed_at},assessed_at:new Date().toISOString()})),{onConflict:"school_id,element_id,file_id"});
    if(save.error)return reply({error:"تعذر حفظ نتيجة التحليل"},502);
    results.push(...fresh.map(x=>x.r));
   }
