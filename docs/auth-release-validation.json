@@ -25,9 +25,9 @@
       "evidence_reference": "Positive authorized-role evidence: operator-provided 2027-01-01 screenshot of the school administrator dashboard on the same immutable candidate 3aa3e01d. Negative role: independently created test Auth account signed in but was denied school administration, super-admin=false, active memberships=0; server membership count verified zero. Prior live read-only RLS negative test also returned four true checks. Existing school with test-like slug was subsequently confirmed to be operational and was NOT assigned to the QA account."
     },
     "integrated_evidence_report": {
-      "status": "pending",
-      "verified_at": null,
-      "evidence_reference": "Production candidate includes live evidence 71.0.1 and external evidence 68.16.7; synthetic live report, hub and external matching tests passed. Real integrated source report review pending."
+      "status": "passed",
+      "verified_at": "2027-01-01T17:11:45.339Z",
+      "evidence_reference": "After the request to test the exact deployed candidate preview 3aa3e01d, the authorized operator supplied two screenshots of the live professional-conduct report. Verified displayed school-scope source report read and updated at 2027-01-01 20:09:49 Saudi time, completed declarations divided by teacher total equals 42.22%, unfinished count reconciles with in-progress and not-started counts; report explicitly distinguishes operational completion from indicator attainment. Current source truthfully indicates no verified practice sample/link; no fabricated evidence or direct URL exists. This validates the live integrated report display and numerical consistency, not completion of the pending practical-source integration. No personal records or screenshots stored in repository."
     },
     "rollback_readiness": {
       "status": "passed",
