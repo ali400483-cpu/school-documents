@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body><script type="module">
 import {openExternalEvidence} from '/external-evidence-v6816.mjs';
-const tables={sd_external_folders:[],sd_external_files:[],sd_evidence:[]};
+const tables={sd_external_folders:[],sd_external_files:[],sd_evidence:[],sd_external_assessments:[]};
 const objects=new Map();let ix=0;
 const ret=data=>({data,error:null});
 class Q{
@@ -13,8 +13,17 @@ class Q{
  else if(this.action==='update'){res=this.rows.filter(x=>this.filters.every(f=>f(x)));res.forEach(x=>Object.assign(x,this.data));}else{res=this.rows.filter(x=>this.filters.every(f=>f(x)));if(this.rangeParams)res=res.slice(this.rangeParams[0],this.rangeParams[1]+1);}
  return Promise.resolve(ret(res)).then(resolve,reject);}catch(e){return Promise.reject(e).then(resolve,reject);}}
 }
-const db={from:t=>new Q(t),storage:{from:b=>({upload:async(k,v)=>{objects.set(b+'/'+k,v);return ret({path:k})},download:async(k)=>ret(objects.get(b+'/'+k)),remove:async(keys)=>{for(const k of keys)objects.delete(b+'/'+k);return ret([])},createSignedUrl:async()=>ret({signedUrl:'https://example.com/test'})})},functions:{invoke:async(n,{body})=>ret({success:true,results:body.file_ids.map(file_id=>({file_id,recommended:true,score:90,reason:'صلة واضحة بالمؤشر',dimensions:{indicator:30,details:25,examples:20,practice:10,validity:5},locations:['النص'],missing:[]}))})}};
+const element={id:'e1',title:'التطوع',details:'تنفيذ برامج التطوع وخدمة المجتمع وتوثيق نتائج أعمال الطلاب'};
+const engine='V68.16-content-features-3';
+const criterion_hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(element.title+'\n'+element.details))),x=>x.toString(16).padStart(2,'0')).join('');
+window.matchCalls=[];
+const db={from:t=>new Q(t),storage:{from:b=>({upload:async(k,v)=>{objects.set(b+'/'+k,v);return ret({path:k})},download:async(k)=>ret(objects.get(b+'/'+k)),remove:async(keys)=>{for(const k of keys)objects.delete(b+'/'+k);return ret([])},createSignedUrl:async()=>ret({signedUrl:'https://example.com/test'})})},functions:{invoke:async(n,{body})=>{
+ window.matchCalls.push(body.file_ids);
+ const results=body.file_ids.map(file_id=>{const f=tables.sd_external_files.find(x=>x.id===file_id);return {file_id,engine_version:engine,indexed_at:f.indexed_at,content_sha256:f.content_sha256,recommended:true,supporting:false,score:90,reason:'صلة واضحة بالمؤشر',dimensions:{indicator:30,details:25,examples:20,practice:10,validity:5},locations:['النص'],missing:[]};});
+ for(const r of results)tables.sd_external_assessments.push({school_id:body.school_id,element_id:body.element_id,criterion_hash,engine_version:engine,file_id:r.file_id,content_sha256:r.content_sha256,result:r});
+ return ret({success:true,version:engine,results});
+}}};
 window.testTables=tables;window.linkEvents=[];
-await openExternalEvidence({db,schoolId:'school-1',userId:'u1',element:{id:'e1',title:'التطوع'},afterLink:async n=>window.linkEvents.push(n)});
+window.reopen=()=>openExternalEvidence({db,schoolId:'school-1',userId:'u1',element,afterLink:async n=>window.linkEvents.push(n)});await window.reopen();
 window.ready=true;
 </script></body></html>

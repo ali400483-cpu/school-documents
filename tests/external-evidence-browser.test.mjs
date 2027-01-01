@@ -17,7 +17,7 @@ const server=http.createServer(async (req,res)=>{try{const r=routes[req.url];if(
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
 try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
  const context=await browser.newContext();
  await context.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
@@ -33,6 +33,10 @@ try{
  assert.ok(await page.evaluate(()=>window.testTables.sd_external_files.every(f=>f.index_state==='read'&&f.pages[0]?.text)));
  await page.getByRole('button',{name:'تحليل محتوى المجلدات'}).click();
  await page.locator('.bridge-source-title strong').first().waitFor();
+ assert.equal(await page.evaluate(()=>window.matchCalls.length),1);
+ await page.getByRole('button',{name:'إغلاق',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'detached'});
+ await page.evaluate(()=>window.reopen());await page.locator('[data-kind=direct]').first().waitFor();
+ assert.equal(await page.evaluate(()=>window.matchCalls.length),1,'saved results on reopening');
  const choices=page.locator('.bridge-source-title input[type=checkbox]');
  assert.equal(await choices.count(),3,'identical content from two folders appears only once');
  await choices.nth(0).check();await choices.nth(1).check();
@@ -78,6 +82,11 @@ try{
  await page.waitForFunction(()=>{const f=window.testTables.sd_external_folders.find(f=>f.name==='many');return !!f.last_sync_at&&window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length===122;});
  assert.equal(await page.evaluate(()=>window.testTables.sd_external_folders.filter(f=>f.name==='many').length),1);
  await page.getByRole('status').filter({hasText:`، ${saved} دون تغيير`}).waitFor();
+ await page.getByRole('button',{name:/تحليل محتوى المجلدات/}).click();
+ await page.getByRole('status').filter({hasText:'اكتمل تحليل الملفات المقروءة'}).waitFor();
+ assert.match(await page.locator('.sd-external-summary').textContent(),/تم تحليل: 122/);
+ const batches=await page.evaluate(()=>window.matchCalls.slice(1));
+ assert.equal(batches.flat().length,122);assert.ok(batches.every(b=>b.length<=15));
  assert.deepEqual(errors,[]);
  console.log('PASS: large local folder (122 files), visible progress, safe pause, resume without duplicating saved files');
  console.log('PASS: upload 2 folders/4 files, subfolders, text indexing, deduplication, review, link 2+1 without closing, update and archive preserve 3 linked records; backend mocked.');

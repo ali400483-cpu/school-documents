@@ -569,7 +569,7 @@ function sdRestoreEvidence(root,target){
  (action||row).scrollIntoView({block:'center',behavior:'auto'});
 }
 function sdExternalFoldersEnabled(){return Boolean(user&&!user.is_anonymous&&editable&&!publicView&&school?.id);}
-async function sdOpenExternalEvidence(e,schoolId){if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.1');await mod.openExternalEvidence({db,schoolId,userId:user.id,element:e,goBack:e?sdSourceBackLabel(e,schoolId):'إغلاق',afterLink:e?async n=>sdRefreshEvidence(e,schoolId,'تم ربط '+n+' شاهد من المجلدات الخارجية؛ يمكنك إضافة المزيد.'):null});}catch(err){$('status').textContent='تعذر فتح المجلدات الخارجية: '+(err?.message||String(err));throw err;}}
+async function sdOpenExternalEvidence(e,schoolId){if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.5');await mod.openExternalEvidence({db,schoolId,userId:user.id,element:e,goBack:e?sdSourceBackLabel(e,schoolId):'إغلاق',afterLink:e?async n=>sdRefreshEvidence(e,schoolId,'تم ربط '+n+' شاهد من المجلدات الخارجية؛ يمكنك إضافة المزيد.'):null});}catch(err){$('status').textContent='تعذر فتح المجلدات الخارجية: '+(err?.message||String(err));throw err;}}
 function sdAllSourcesDialog(e,bridge,schoolId,standard,place='detail'){
  if(!user||!editable||publicView||school?.id!==schoolId)return;
  const active=sdActiveEvidenceHub(e,schoolId);if(active)return;
