@@ -109,3 +109,58 @@ test('changed criterion/changed file index invalidates persisted candidate',asyn
  assert.equal(validExternalResults([{...files[0],content_sha256:'new'},files[1]],cache).size,1);
  const r=await analyzeExternalBatches(args(db,files,{element:{...e,id:'e2'}}));assert.equal(r.remaining,0);assert.equal(calls.length,2);
 });
+
+const {classifyEvidenceGap,GAP_SOURCES,readExternalGapCoverage}=await import('../external-evidence-v6816.mjs');
+test('gap requires every source reviewed: unavailability or missing review never equals absence',()=>{
+ const all=Object.fromEntries(GAP_SOURCES.map(k=>[k,'none']));
+ assert.equal(classifyEvidenceGap(all),'reviewed_gap');
+ for(const key of GAP_SOURCES){
+  assert.equal(classifyEvidenceGap({...all,[key]:'review'}),'unverified_gap');
+  assert.equal(classifyEvidenceGap({...all,[key]:'unavailable'}),'unverified_gap');
+  assert.equal(classifyEvidenceGap({...all,[key]:'found'}),'found');
+ }
+ assert.equal(classifyEvidenceGap({}),'unverified_gap');
+});
+test('coverage: only fully synchronized, read and analyzed folders can automatically show no candidate',async()=>{
+ const files=[{...file(1,'a'),school_id:'s1'}],assessment={school_id:'s1',element_id:'e1',file_id:'f1',content_sha256:'h1',engine_version:engine,result:{...match(files[0]),recommended:false}};
+ assessment.criterion_hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(e.title+'\n'+e.details))).toString('hex');
+ const folders=[{id:'a',school_id:'s1',archived:false,last_sync_at:'time'},{id:'b',school_id:'other',archived:false,last_sync_at:'time'}];
+ const tables={sd_external_folders:folders,sd_external_files:files,sd_external_assessments:[assessment]};
+ const db={from:t=>{const q={select:()=>q,filters:[],eq:(k,v)=>{q.filters.push(x=>x[k]===v);return q;},order:()=>q,range:(a,b)=>Promise.resolve({data:tables[t].filter(x=>q.filters.every(f=>f(x))).slice(a,b+1)})};return q;}};
+ const options={db,schoolId:'s1',element:{...e,id:'e1'}};
+ let r=await readExternalGapCoverage(options);assert.equal(r.complete,true);assert.equal(r.candidates,0);assert.equal(r.folders,1);
+ assessment.result.recommended=true;r=await readExternalGapCoverage(options);assert.equal(r.candidates,1);
+ files[0].index_state='partial';r=await readExternalGapCoverage(options);assert.equal(r.complete,false);
+ files[0].index_state='read';folders[0].last_sync_at=null;r=await readExternalGapCoverage(options);assert.equal(r.complete,false);
+ folders[0].last_sync_at='time';files[0].indexed_at='new';r=await readExternalGapCoverage(options);assert.equal(r.pending,1);assert.equal(r.complete,false);
+});
+const gapEdge=fs.readFileSync(new URL('../supabase/functions/sd-evidence-gap-v71/index.ts',import.meta.url),'utf8').replace(/^import[^\n]*\n/,'').split('Deno.serve(')[0];
+const {createGapHandler,validateProposal}=await import('data:text/javascript;base64,'+Buffer.from(gapEdge).toString('base64'));
+const sid='00000000-0000-0000-0000-000000000001',eid='00000000-0000-0000-0000-000000000002',otherSid='00000000-0000-0000-0000-000000000003';
+const validProposal={title:'تقرير تنفيذ برنامج تطوعي',reason:'يوثق تنفيذ البرنامج ونتائجه وفق أمثلة المؤشر',practice:['تنفيذ البرنامج وتوثيق النتائج الفعلية'],documents:['محضر تنفيذ'],responsible:'مسؤول النشاط',fields:['المشاركون','النتائج الفعلية']};
+function gapMock({allowed=true,anonymous=false,found=true,details=e.details,proposal=validProposal}={}){
+ const calls=[],db={auth:{getUser:async()=>({data:{user:{id:'synthetic',is_anonymous:anonymous}}})},rpc:async(n,p)=>{calls.push(['rpc',n,p]);return {data:allowed&&p.p_school_id===sid}},from:t=>{calls.push(['table',t]);const q={filters:{},select:cols=>{calls.push(['select',cols]);return q},eq(k,v){q.filters[k]=v;return q},maybeSingle:async()=>({data:found&&q.filters.school_id===sid&&q.filters.id===eid&&q.filters.is_active===true?{id:eid,title:e.title,details}:null})};return q;}};
+ const handler=createGapHandler({client:()=>db,env:()=> 'test-key',request:async(url,opt)=>{calls.push(['model',JSON.parse(opt.body)]);return Response.json({choices:[{message:{content:JSON.stringify(proposal)}}]});}});
+ return {handler,calls};
+}
+const gapRequest=(s=sid,element=eid,auth=true)=>new Request('https://fixture.test',{method:'POST',headers:auth?{Authorization:'Bearer synthetic-token','Content-Type':'application/json'}:{'Content-Type':'application/json'},body:JSON.stringify({school_id:s,element_id:element,title:'FORGED_INDICATOR',details:'PRIVATE_DATA_SHOULD_NOT_LEAVE'})});
+test('gap proposal reads authorized official criterion only and returns draft without any evidence writes',async()=>{
+ const {handler,calls}=gapMock();
+ const r=await handler(gapRequest()),data=await r.json();assert.equal(r.status,200);assert.equal(data.draft_only,true);assert.equal(data.basis,'official_criterion');assert.equal(data.school_id,sid);assert.equal(data.element_id,eid);
+ const model=calls.find(x=>x[0]==='model')[1];assert.deepEqual(JSON.parse(model.messages[1].content),{criterion:{title:e.title,details:e.details}});
+ assert.ok(!JSON.stringify(model).includes(sid));assert.ok(!JSON.stringify(model).includes('PRIVATE_DATA'));assert.equal(data.proposal.title,validProposal.title);
+ assert.deepEqual(calls.filter(x=>x[0]==='table'),[['table','sd_elements']]);
+});
+test('reject anonymous and cross-school calls before model access; invalid and missing references fail closed',async()=>{
+ for(const [opts,req,status] of [[{},gapRequest(sid,eid,false),401],[{anonymous:true},gapRequest(),401],[{},gapRequest(otherSid),403],[{allowed:false},gapRequest(),403],[{found:false},gapRequest(),403],[{details:''},gapRequest(),422],[{},gapRequest('bad'),400]]){
+  const {handler,calls}=gapMock(opts);const r=await handler(req);assert.equal(r.status,status);assert.ok(!calls.some(x=>x[0]==='model'));
+ }
+});
+test('invalid generated proposal is not returned as a completed draft',async()=>{
+ assert.equal(validateProposal({...validProposal,documents:[]}),null);
+ assert.equal(validateProposal({...validProposal,fields:['x'.repeat(101)]}),null);
+ const {handler}=gapMock({proposal:{title:'incomplete'}});const r=await handler(gapRequest());assert.equal(r.status,502);
+});
+test('proposal action is scoped to the authorized school in the all-source dialog',()=>{
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/إعداد مقترح شاهد/);assert.match(html,/sdExternalFoldersEnabled\(\)&&school\?\.id===schoolId&&sdActiveEvidenceHub\(e,schoolId\)/);assert.match(html,/openEvidenceGapProposal\(\{db,schoolId,element:e,canUse/);
+});

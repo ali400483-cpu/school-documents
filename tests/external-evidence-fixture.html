@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body><script type="module">
-import {openExternalEvidence} from '/external-evidence-v6816.mjs';
+import {openExternalEvidence,openEvidenceGapProposal} from '/external-evidence-v6816.mjs';
 const tables={sd_external_folders:[],sd_external_files:[],sd_evidence:[],sd_external_assessments:[]};
 const objects=new Map();let ix=0;
 const ret=data=>({data,error:null});
@@ -18,6 +18,7 @@ const engine='V68.16-content-features-3';
 const criterion_hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(element.title+'\n'+element.details))),x=>x.toString(16).padStart(2,'0')).join('');
 window.matchCalls=[];
 const db={from:t=>new Q(t),storage:{from:b=>({upload:async(k,v)=>{objects.set(b+'/'+k,v);return ret({path:k})},download:async(k)=>ret(objects.get(b+'/'+k)),remove:async(keys)=>{for(const k of keys)objects.delete(b+'/'+k);return ret([])},createSignedUrl:async()=>ret({signedUrl:'https://example.com/test'})})},functions:{invoke:async(n,{body})=>{
+ if(n==='sd-evidence-gap-v71')return ret({success:true,school_id:body.school_id,element_id:body.element_id,basis:'official_criterion',draft_only:true,proposal:{title:'تقرير تطوع مقترح',reason:'ملاءمة أمثلة المؤشر',practice:['تنفيذ النشاط وتوثيقه'],documents:['محضر تنفيذ'],responsible:'مسؤول النشاط',fields:['النتائج الفعلية']}});
  window.matchCalls.push(body.file_ids);
  const results=body.file_ids.map(file_id=>{const f=tables.sd_external_files.find(x=>x.id===file_id);return {file_id,engine_version:engine,indexed_at:f.indexed_at,content_sha256:f.content_sha256,recommended:true,supporting:false,score:90,reason:'صلة واضحة بالمؤشر',dimensions:{indicator:30,details:25,examples:20,practice:10,validity:5},locations:['النص'],missing:[]};});
  for(const r of results)tables.sd_external_assessments.push({school_id:body.school_id,element_id:body.element_id,criterion_hash,engine_version:engine,file_id:r.file_id,content_sha256:r.content_sha256,result:r});
@@ -25,5 +26,5 @@ const db={from:t=>new Q(t),storage:{from:b=>({upload:async(k,v)=>{objects.set(b+
 }}};
 window.testTables=tables;window.linkEvents=[];
 window.reopen=()=>openExternalEvidence({db,schoolId:'school-1',userId:'u1',element,afterLink:async n=>window.linkEvents.push(n)});await window.reopen();
-window.ready=true;
+window.openGap=()=>openEvidenceGapProposal({db,schoolId:'school-1',element,canUse:()=>true,context:{planAvailable:true,tamkeenAvailable:true,manualAvailable:false,linkedKnown:true,linkedCount:tables.sd_evidence.length,pendingCount:0}});window.ready=true;
 </script></body></html>

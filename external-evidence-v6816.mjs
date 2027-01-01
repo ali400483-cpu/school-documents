@@ -305,3 +305,90 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
  }
  await work(draw);
 }
+
+// V71 – an evidence gap is not equivalent to an unreachable source.
+export const GAP_SOURCES=['plan','tamkeen','manual','external','linked','other'];
+export function classifyEvidenceGap(states){
+ if(GAP_SOURCES.some(k=>states[k]==='found'))return 'found';
+ return GAP_SOURCES.every(k=>states[k]==='none')?'reviewed_gap':'unverified_gap';
+}
+export async function readExternalGapCoverage({db,schoolId,element}){
+ const folders=await rows(db,FOLDERS,q=>q.eq('school_id',schoolId).eq('archived',false),'id,last_sync_at');
+ const folderIds=new Set(folders.map(f=>f.id));
+ const files=nominationFiles((await rows(db,FILES,q=>q.eq('school_id',schoolId).eq('present',true),fileCols)).filter(f=>folderIds.has(f.folder_id)));
+ const readable=files.filter(f=>f.index_state==='read'),partial=files.filter(f=>f.index_state==='partial').length,unreadable=files.length-readable.length-partial;
+ const results=await savedExternalResults(db,schoolId,element,files);
+ const pending=readable.filter(f=>!results.has(f.id)).length,candidates=[...results.values()].filter(r=>r.recommended===true||r.supporting===true).length,incomplete=folders.filter(f=>!f.last_sync_at).length;
+ // Only automatic absence when every linked folder is fully synced, all contents
+ // fully read and matched against the current reference, and zero candidates.
+ return {folders:folders.length,files:files.length,candidates,pending,partial,unreadable,incomplete,complete:!!folders.length&&!incomplete&&!partial&&!unreadable&&!pending};
+}
+const GAP_LABELS={plan:'الخطة التشغيلية',tamkeen:'تمكين معلم والتقارير الحية',manual:'دليل المعايير والمؤشرات',external:'المجلدات الخارجية',linked:'الشواهد المرتبطة سابقًا',other:'مصادر أخرى غير مرتبطة إلكترونيًا'};
+const GAP_CHOICES=[['review','تحتاج مراجعة'],['none','تمت المراجعة: لا يوجد شاهد مناسب'],['found','يوجد شاهد مناسب'],['unavailable','تعذر الوصول أو التحقق']];
+export async function openEvidenceGapProposal({db,schoolId,element,context={},canUse=()=>false,goBack='العودة إلى المصادر'}){
+ if(!canUse())throw Error('لا توجد صلاحية');
+ const d=dom('dialog',document.body);d.className='bridge-picker';d.setAttribute('aria-label','مقترح شاهد للاستكمال');
+ const head=dom('div',d);head.className='bridge-dialoghead';dom('h2',head,'مقترح شاهد للاستكمال');const close=button(head,goBack,()=>d.close());
+ const body=dom('div',d);body.className='bridge-dialogbody';
+ const reference=panel(body);dom('h3',reference,'المرجع المعتمد');dom('strong',reference,element.title);dom('p',reference,element.details||'لا توجد أمثلة وتفاصيل معتمدة.');
+ const coverage=panel(body);dom('h3',coverage,'حالة مراجعة المصادر');
+ meta(coverage,'ترشيحات البيانات الوصفية تحتاج مراجعة المحتوى. تعذر الوصول لا يعني عدم وجود شاهد.');
+ const states={},selects={},notes={};let busy=false,loading=true;
+ const descriptions={
+  plan:context.planAvailable?'متاح للمراجعة؛ نتائج الترشيح الوصفي ليست فحصًا للمحتوى.':'الربط الإلكتروني غير متاح؛ يمكن مراجعة المصدر خارجيًا.',
+  tamkeen:context.tamkeenAvailable===false?'تعذر التحقق من تمكين؛ يمكن مراجعته مباشرة عند توفر الصلاحية.':'راجع التقارير الحية وسائر شواهد تمكين المتاحة.',
+  manual:context.manualAvailable?'راجع محتوى روابط دليل المعايير، وليس تطابق العنوان فقط.':'لا يوجد ربط بالدليل لهذا المؤشر والمدرسة؛ يمكن مراجعة الدليل خارجيًا.',
+  external:'جارٍ قراءة حالة التحليل المحفوظ…',
+  linked:context.linkedKnown?'عدد الشواهد المرتبطة: '+context.linkedCount+' · قيد المراجعة: '+context.pendingCount:'تعذر التحقق من الشواهد المرتبطة.',
+  other:'تأكد من عدم وجود شاهد مناسب خارج المصادر المرتبطة.'
+ };
+ for(const k of GAP_SOURCES){
+  const row=dom('section',coverage);row.style.cssText='border-top:1px solid #d7e5df;padding:9px 0';const label=dom('label',row,GAP_LABELS[k]+' — ');label.style.cssText='display:grid;gap:5px;font-weight:600';
+  const sel=dom('select',label);sel.dataset.gapSource=k;sel.style.cssText='max-width:100%;font:inherit;font-weight:400;padding:8px';
+  for(const [v,t] of GAP_CHOICES){const o=dom('option',sel,t);o.value=v;}
+  let init='review';
+  if((k==='plan'&&!context.planAvailable)||(k==='tamkeen'&&context.tamkeenAvailable===false)||(k==='manual'&&!context.manualAvailable)||(k==='linked'&&!context.linkedKnown))init='unavailable';
+  if(k==='linked'&&context.linkedKnown&&context.linkedCount===0&&context.pendingCount===0)init='none';
+  sel.value=init;states[k]=init;selects[k]=sel;notes[k]=meta(row,descriptions[k]);
+  sel.onchange=()=>{states[k]=sel.value;resultBox.replaceChildren();render();};
+ }
+ const action=panel(body);const stateText=dom('p',action);stateText.setAttribute('role','status');
+ const generate=button(action,'إنشاء مقترح ذكي',async()=>{
+  if(busy||loading||!canUse()||classifyEvidenceGap(states)==='found'||!String(element.details||'').trim())return;
+  const state=classifyEvidenceGap(states);busy=true;resultBox.replaceChildren();render();
+  stateText.textContent='جارٍ إعداد مقترح من اسم المؤشر وأمثلته وتفاصيله…';
+  try{
+   const data=check(await db.functions.invoke('sd-evidence-gap-v71',{body:{school_id:schoolId,element_id:element.id}}));
+   if(!d.open||!canUse())return;
+   if(!data?.success||data.school_id!==schoolId||data.element_id!==element.id||data.basis!=='official_criterion'||data.draft_only!==true)throw Error('لم تصل نتيجة مقترح موثوقة');
+   const p=data.proposal;
+   if(!p?.title||!p.reason||!p.responsible||![p.practice,p.documents,p.fields].every(v=>Array.isArray(v)&&v.length&&v.every(x=>typeof x==='string')))throw Error('المقترح غير مكتمل');
+   dom('h3',resultBox,p.title);meta(resultBox,state==='reviewed_gap'?'مقترح استكمال بعد مراجعة المصادر؛ ليس شاهدًا معتمدًا.':'مقترح مبدئي — لا يمكن الجزم بعدم توفر شاهد لأن بعض المصادر لم تُستكمل مراجعتها.');
+   dom('strong',resultBox,'سبب الاقتراح وفق المرجع');dom('p',resultBox,p.reason);
+   dom('strong',resultBox,'الممارسة المقترحة');const actions=dom('ol',resultBox);for(const step of p.practice)dom('li',actions,step);
+   dom('strong',resultBox,'المستندات المطلوبة بعد الممارسة الفعلية');const docs=dom('ul',resultBox);for(const item of p.documents)dom('li',docs,item);
+   dom('p',resultBox,'الجهة المقترحة: '+p.responsible);
+   const draft='مسودة نموذج استكمال — ليست شاهدًا منفذًا\n'+p.title+'\nالمؤشر: '+element.title+'\nالجهة المقترحة: '+p.responsible+'\n\n'+[...new Set(['اسم المدرسة','تاريخ التنفيذ الفعلي','المسؤول عن التنفيذ',...p.fields,'المرفقات الفعلية','مراجعة المسؤول'])].map(x=>x+': __________________').join('\n');
+   dom('h3',resultBox,'نموذج فارغ قابل للتعبئة');const area=dom('textarea',resultBox);area.value=draft;area.rows=10;area.style.cssText='width:100%;font:inherit;line-height:1.6;box-sizing:border-box';
+   button(resultBox,'تنزيل مسودة النموذج',()=>{const url=URL.createObjectURL(new Blob([area.value],{type:'text/plain;charset=utf-8'}));const a=dom('a',d);a.href=url;a.download='tamkeen-evidence-draft.txt';a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+   meta(resultBox,'لا يُضاف هذا النموذج إلى الشواهد. بعد التنفيذ والتوثيق، استخدم عملية الربط والمراجعة المعتادة.');
+  }catch(err){if(d.open)dom('p',resultBox,'تعذر إنشاء المقترح الذكي: '+(err?.message||String(err)));}
+  finally{busy=false;if(d.open)render();}
+ });
+ const resultBox=panel(body);resultBox.dataset.gapResult='true';
+ function render(){
+  const state=classifyEvidenceGap(states);
+  stateText.textContent=loading?'جارٍ التحقق من حالة المجلدات…':state==='found'?'يوجد شاهد مناسب؛ راجع الشاهد الموجود بدل إنشاء بديل.':state==='reviewed_gap'?'تمت مراجعة جميع المصادر بحسب تأكيدك ولم يتوفر شاهد مناسب.':'لم تكتمل مراجعة جميع المصادر؛ يمكن إعداد مقترح مبدئي فقط.';
+  generate.textContent=state==='reviewed_gap'?'إنشاء مقترح ذكي للاستكمال':'إنشاء مقترح مبدئي';
+  generate.disabled=busy||loading||state==='found'||!String(element.details||'').trim()||!canUse();
+  for(const sel of Object.values(selects))sel.disabled=busy||loading;
+ }
+ d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();render();
+ try{
+  const x=await readExternalGapCoverage({db,schoolId,element});
+  if(!d.open||!canUse())return;
+  notes.external.textContent='المجلدات: '+x.folders+' · الملفات الفريدة: '+x.files+' · مرشحة أو مساندة: '+x.candidates+' · لم تُحلل بالكامل: '+(x.pending+x.partial+x.unreadable)+(x.incomplete?' · مجلدات غير مكتملة: '+x.incomplete:'');
+  states.external=x.complete&&x.candidates===0?'none':'review';selects.external.value=states.external;
+ }catch{states.external='unavailable';selects.external.value='unavailable';notes.external.textContent='تعذر التحقق من نتائج تحليل المجلدات؛ لا يُعد ذلك غيابًا للشاهد.';}
+ finally{loading=false;if(d.open)render();}
+}

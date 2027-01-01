@@ -569,7 +569,7 @@ function sdRestoreEvidence(root,target){
  (action||row).scrollIntoView({block:'center',behavior:'auto'});
 }
 function sdExternalFoldersEnabled(){return Boolean(user&&!user.is_anonymous&&editable&&!publicView&&school?.id);}
-async function sdOpenExternalEvidence(e,schoolId){if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.5');await mod.openExternalEvidence({db,schoolId,userId:user.id,element:e,goBack:e?sdSourceBackLabel(e,schoolId):'إغلاق',afterLink:e?async n=>sdRefreshEvidence(e,schoolId,'تم ربط '+n+' شاهد من المجلدات الخارجية؛ يمكنك إضافة المزيد.'):null});}catch(err){$('status').textContent='تعذر فتح المجلدات الخارجية: '+(err?.message||String(err));throw err;}}
+async function sdOpenExternalEvidence(e,schoolId){if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.6');await mod.openExternalEvidence({db,schoolId,userId:user.id,element:e,goBack:e?sdSourceBackLabel(e,schoolId):'إغلاق',afterLink:e?async n=>sdRefreshEvidence(e,schoolId,'تم ربط '+n+' شاهد من المجلدات الخارجية؛ يمكنك إضافة المزيد.'):null});}catch(err){$('status').textContent='تعذر فتح المجلدات الخارجية: '+(err?.message||String(err));throw err;}}
 function sdAllSourcesDialog(e,bridge,schoolId,standard,place='detail'){
  if(!user||!editable||publicView||school?.id!==schoolId)return;
  const active=sdActiveEvidenceHub(e,schoolId);if(active)return;
@@ -591,6 +591,13 @@ function sdAllSourcesDialog(e,bridge,schoolId,standard,place='detail'){
  const info=sdManualReference(e,standard,school?.slug);
  entry('دليل المعايير والمؤشرات',info?(info.links?'توجد روابط مطابقة لعنوان العنصر؛ لا يثبت ذلك ملاءمة محتوى الملفات.':'لا توجد روابط محفوظة لهذا العنصر؛ يمكن مراجعة الدليل.'):'لا يوجد دليل مربوط بهذا العنصر والمدرسة.',()=>sdManualDialog(e,standard,schoolId,info),!!info);
  if(sdExternalFoldersEnabled())entry('المجلدات الخارجية (محلي وGoogle Drive)','إدارة عدة مجلدات وترشيح الشواهد من محتواها، ومراجعتها وربط عدة ملفات بالعنصر نفسه.',()=>sdOpenExternalEvidence(e,schoolId));
+ const gapPanel=node('section',null,body);gapPanel.className='bridge-missing-row';node('h3','مقترح ذكي عند عدم توفر شاهد مناسب',gapPanel);node('p','راجع جميع المصادر، ثم أنشئ مسودة ممارسة وشاهد وفق أمثلة المؤشر وتفاصيله؛ لا يُربط المقترح تلقائيًا.',gapPanel);
+ const gapButton=btn(gapPanel,'إعداد مقترح شاهد',()=>launch(async()=>{
+  const canUse=()=>Boolean(sdExternalFoldersEnabled()&&school?.id===schoolId&&sdActiveEvidenceHub(e,schoolId));
+  if(!canUse())return;const mod=await import('./external-evidence-v6816.mjs?v=68.16.6');if(!canUse())return;
+  const snap=sdEvidenceSnapshot,valid=snap?.schoolId===schoolId&&!snap?.tamkeenLoadError,count=valid?(snap.counts.get(e.id)||{total:0,pending:0}):null,ai=sdAIPeek(e,schoolId);
+  await mod.openEvidenceGapProposal({db,schoolId,element:e,canUse,context:{planAvailable:!!currentBridge?.allowed,tamkeenAvailable:snap?.schoolId===schoolId&&snap.tamkeenLoadError?false:ai?.availability?.tamkeen,manualAvailable:!!info,linkedKnown:!!count,linkedCount:count?.total??0,pendingCount:count?.pending??0}});
+ }));gapButton.className='bridge-primary';controls.push({button:gapButton,enabled:true});
  const fallback=node('details',null,body);node('summary','إضافة مصدر غير مرتبط إلكترونيًا',fallback);node('p','يستخدم الإدخال اليدوي فقط عند عدم توفر المصدر في الربط المباشر.',fallback);
  for(const [label,action] of [['رفع ملف أو إدخال رابط شاهد',()=>edit(e,null)],['شاهد من تمكين غير مربوط بعد',()=>edit(e,null,'tamkeen')]]){const b=btn(fallback,label,()=>launch(action));b.className='secondary';controls.push({button:b,enabled:true});}
  const session={dialog:d,schoolId,elementId:e.id,notice:v=>{msg.textContent=v;},setRefreshing:v=>{refreshing=v;sync();},update:snapshot=>{

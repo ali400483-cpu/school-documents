@@ -88,6 +88,22 @@ try{
  const batches=await page.evaluate(()=>window.matchCalls.slice(1));
  assert.equal(batches.flat().length,122);assert.ok(batches.every(b=>b.length<=15));
  assert.deepEqual(errors,[]);
+ await page.evaluate(()=>window.openGap());
+ const gap=page.getByRole('dialog',{name:'مقترح شاهد للاستكمال'});
+ await gap.getByRole('button',{name:'إنشاء مقترح مبدئي'}).click();
+ await gap.getByText('تقرير تطوع مقترح',{exact:true}).waitFor();
+ assert.match(await gap.locator('[data-gap-result]').textContent(),/مقترح مبدئي/);
+ assert.equal(await page.evaluate(()=>window.testTables.sd_evidence.length),3,'proposal does not link evidence');
+ for(const select of await gap.locator('select[data-gap-source]').all())await select.selectOption('none');
+ await gap.getByRole('button',{name:'إنشاء مقترح ذكي للاستكمال'}).click();
+ await gap.getByText('تقرير تطوع مقترح',{exact:true}).waitFor();
+ assert.match(await gap.locator('[data-gap-result]').textContent(),/مقترح استكمال بعد مراجعة المصادر/);
+ assert.match(await gap.locator('textarea').inputValue(),/مسودة نموذج استكمال/);
+ await gap.locator('select[data-gap-source=tamkeen]').selectOption('found');
+ assert.equal(await gap.getByRole('button',{name:'إنشاء مقترح مبدئي'}).isDisabled(),true);
+ assert.equal(await gap.locator('textarea').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: draft proposal distinguishes unavailable source, verified gap and suitable evidence; no automatic link');
  console.log('PASS: large local folder (122 files), visible progress, safe pause, resume without duplicating saved files');
  console.log('PASS: upload 2 folders/4 files, subfolders, text indexing, deduplication, review, link 2+1 without closing, update and archive preserve 3 linked records; backend mocked.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));await fs.rm(tmp,{recursive:true,force:true});}
