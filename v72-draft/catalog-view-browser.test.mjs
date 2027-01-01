@@ -24,10 +24,14 @@ mountV72Preview(document,{config:{origin,dbUrl},origin,dbUrl,parent:document.bod
  functions:{invoke:async(name,args)=>{window.calls.push({name,args});return {data:{version:'V72-match-draft-1',results:[{source_type:'classroom_visit_report',kind:'supporting',reason:'توجد صلة بأساليب التقويم',feature_keys:[key],missing:['يلزم مراجعة الأثر']}]}};}}
 }});
 </script>`);
+const remoteHtml=html.replace('openV72Catalog(document,{db:',`let remoteDenied=false;window.denyRemote=()=>{remoteDenied=true;};
+openV72Catalog(document,{requestSupervision:async(scope)=>{if(remoteDenied)throw Error('denied');
+if(scope.schoolId!==schoolId||scope.from!==from||scope.to!==to)throw Error('scope');
+return {version:'V72-supervision-draft-1',source_type:'supervision_report',school_id:schoolId,from,to,generated_at:'2027-01-01T18:00:00Z',confirmed_count:2,review_count:1,features:[{feature_key:'supervision:student_safety',records_count:1}]};},db:`);
 async function withPage(fn,viewport,integration=false){
- const server=createServer(async(req,res)=>{try{if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(integration?integrationHtml:html);return;}if(!['/catalog-view.mjs','/features.mjs','/catalog.mjs','/criterion.mjs','/preview-integration.mjs'].includes(req.url)){res.statusCode=404;res.end();return;}res.setHeader('Content-Type','text/javascript; charset=utf-8');res.end(await readFile(new URL(req.url.slice(1),home)));}catch{res.statusCode=500;res.end();}});
+ const server=createServer(async(req,res)=>{try{if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(integration==='remote'?remoteHtml:integration?integrationHtml:html);return;}if(!['/catalog-view.mjs','/features.mjs','/catalog.mjs','/criterion.mjs','/preview-integration.mjs','/supervision-source.mjs'].includes(req.url)){res.statusCode=404;res.end();return;}res.setHeader('Content-Type','text/javascript; charset=utf-8');res.end(await readFile(new URL(req.url.slice(1),home)));}catch{res.statusCode=500;res.end();}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
- try{browser=await chromium.launch({headless:true,...(process.env.V72_TEST_CHROMIUM?{executablePath:process.env.V72_TEST_CHROMIUM}:{})});const page=await browser.newPage({viewport});await page.goto('http://127.0.0.1:'+server.address().port);if(!integration)await page.locator('[data-source-type]').first().waitFor();await fn(page);}finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
+ try{browser=await chromium.launch({headless:true,...(process.env.V72_TEST_CHROMIUM?{executablePath:process.env.V72_TEST_CHROMIUM}:{})});const page=await browser.newPage({viewport});await page.goto('http://127.0.0.1:'+server.address().port);if(!integration||integration==='remote')await page.locator('[data-source-type]').first().waitFor();await fn(page);}finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 }
 test('desktop catalog shows all services, actual features and human-review match',async()=>withPage(async page=>{
  assert.equal(await page.locator('[data-source-type]').count(),7);
@@ -66,3 +70,15 @@ test('indicator picker integration verifies canonical context, explicit period a
  await page.locator('dialog').waitFor({state:'detached'});
  assert.equal(await page.locator('[data-source-type]').count(),0);
 },{width:390,height:844},true));
+
+test('verified supervision counts appear and remote failure never looks like zero activity',async()=>withPage(async page=>{
+ const item=page.locator('[data-source-type="supervision_report"]');
+ assert.match(await item.innerText(),/السجلات المؤكدة: 2/);
+ await item.getByText('عرض تفاصيل المحتوى (1)',{exact:true}).click();
+ assert.equal(await item.getByText('متابعة سلامة الطلاب',{exact:false}).isVisible(),true);
+ await page.evaluate(()=>window.denyRemote());
+ await page.getByRole('button',{name:'تحديث الآن',exact:true}).click();
+ await page.getByText('تعذر التحقق من المصدر',{exact:true}).waitFor();
+ assert.equal(await item.getByText('السجلات المؤكدة:',{exact:false}).count(),0);
+ assert.equal(await page.locator('[data-source-type]').count(),7);
+},{width:390,height:844},'remote'));

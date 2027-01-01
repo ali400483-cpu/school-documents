@@ -48,10 +48,10 @@ export function reviewInputs(catalog,element,{schoolId}={}){
   if(!uuid.test(schoolId||'')||element?.school_id!==schoolId||element?.is_active!==true||!uuid.test(element?.id||'')||
     typeof element?.title!=='string'||!element.title.trim()||typeof element?.details!=='string'||!element.details.trim())
     throw Error('يلزم عنصر نشط من المدرسة نفسها وأمثلة وتفاصيل المؤشر.');
-  if(!Array.isArray(catalog)||catalog.some(x=>x.adapter==='local'&&x.schoolId!==schoolId))
+  if(!Array.isArray(catalog)||catalog.some(x=>['local','remote'].includes(x.adapter)&&x.schoolId!==schoolId))
     throw Error('المصدر من مدرسة مختلفة.');
   return {criterion:{id:element.id,title:element.title,details:element.details},
-    candidates:catalog.filter(x=>x.adapter==='local'&&x.state==='available').map(x=>({
+    candidates:catalog.filter(x=>['local','remote'].includes(x.adapter)&&x.state==='available').map(x=>({
       sourceType:x.type,title:x.title,recordsCount:x.confirmedCount,basis:x.basis,period:{from:x.from,to:x.to},
       evidenceKind:'supporting',needsContentReview:true
     })),reviewRequired:true,autoApprove:false};

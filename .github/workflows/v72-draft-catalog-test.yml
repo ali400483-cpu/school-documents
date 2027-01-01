@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test catalog payload contract
-        run: node --test v72-draft/catalog.test.mjs v72-draft/features.test.mjs v72-draft/preview-integration.test.mjs
+        run: node --test v72-draft/catalog.test.mjs v72-draft/features.test.mjs v72-draft/preview-integration.test.mjs v72-draft/supervision-source.test.mjs
       - name: Test draft RPC in disposable local PostgreSQL only
         env:
           PGPASSWORD: fixture-only-v72
@@ -37,6 +37,7 @@ jobs:
           if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
           psql -h localhost -p 5432 -U postgres -d fixture_v72 -v ON_ERROR_STOP=1 -f v72-draft/catalog-postgres-test.sql
           psql -h localhost -p 5432 -U postgres -d fixture_v72 -v ON_ERROR_STOP=1 -f v72-draft/features-postgres-test.sql
+          psql -h localhost -p 5432 -U postgres -d fixture_v72 -v ON_ERROR_STOP=1 -f v72-draft/supervision-postgres-test.sql
   synthetic-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

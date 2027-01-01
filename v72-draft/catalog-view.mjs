@@ -1,13 +1,14 @@
 import {buildFeatureCatalog,makeMatchInput,validateMatchResult} from './features.mjs';
 import {validatePeriod} from './catalog.mjs';
-const states={available:'سجلات موثقة للمراجعة',needs_review:'تحتاج استكمالًا',empty:'لا سجلات مؤكدة في الفترة',protected:'التقرير الحالي المحمي',unlinked:'المصدر غير مربوط بعد'};
-const bases={documented_field:'حقل موثق في سجل معتمد أو منشور',published_field:'حقل منشور في خطة منشورة',observed_indicator:'مؤشر تمت ملاحظته في زيارة معتمدة',completed_support_action:'إجراء دعم مكتمل في خطة معتمدة'};
+import {attachSupervision} from './supervision-source.mjs';
+const states={available:'سجلات موثقة للمراجعة',needs_review:'تحتاج استكمالًا',empty:'لا سجلات مؤكدة في الفترة',protected:'التقرير الحالي المحمي',unlinked:'المصدر غير مربوط بعد',unavailable:'تعذر التحقق من المصدر'};
+const bases={documented_field:'حقل موثق في سجل معتمد أو منشور',published_field:'حقل منشور في خطة منشورة',observed_indicator:'مؤشر تمت ملاحظته في زيارة معتمدة',completed_support_action:'إجراء دعم مكتمل في خطة معتمدة',observed_supervision_indicator:'بند ملاحظ في تقرير ميداني مكتمل ومرسل'};
 function node(doc,tag,parent,text){
  const el=doc.createElement(tag);if(text!=null)el.textContent=text;if(parent)parent.append(el);return el;
 }
 function button(doc,parent,label,action){const b=node(doc,'button',parent,label);b.type='button';b.onclick=action;return b;}
 function time(value){try{return new Intl.DateTimeFormat('ar-SA',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(value));}catch{return 'غير متاح';}}
-export function openV72Catalog(doc,{db,schoolId,schoolName,element,from,to,canView,openProtectedEthics,requestAnalysis}={}){
+export function openV72Catalog(doc,{db,schoolId,schoolName,element,from,to,canView,openProtectedEthics,requestAnalysis,requestSupervision}={}){
  validatePeriod(from,to);
  if(!db||typeof db.rpc!=='function'||typeof canView!=='function'||!canView()||element?.school_id!==schoolId||element.is_active!==true)throw Error('تعذر التحقق من صلاحية عرض التقرير.');
  const d=node(doc,'dialog',doc.body);d.className='v72-catalog';d.dir='rtl';d.setAttribute('aria-label','شواهد تمكين الحية');
@@ -28,7 +29,7 @@ export function openV72Catalog(doc,{db,schoolId,schoolName,element,from,to,canVi
   grid.replaceChildren();for(const item of catalog){
    const row=node(doc,'article',grid);row.className='v72-card';row.dataset.sourceType=item.type;
    node(doc,'h3',row,item.title);const label=node(doc,'p',row,states[item.state]);label.className='v72-status';
-   if(item.adapter==='local'){
+   if(['local','remote'].includes(item.adapter)){
     node(doc,'p',row,'السجلات المؤكدة: '+item.confirmedCount+' · تحتاج مراجعة: '+item.reviewCount);
     node(doc,'p',row,'آخر قراءة: '+time(item.generatedAt));
    }
@@ -36,9 +37,9 @@ export function openV72Catalog(doc,{db,schoolId,schoolName,element,from,to,canVi
    if(item.features.length){
     const panel=node(doc,'details',row);node(doc,'summary',panel,'عرض تفاصيل المحتوى ('+item.features.length+')');
     const ul=node(doc,'ul',panel);ul.className='v72-features';for(const f of item.features)node(doc,'li',ul,f.label+' — '+f.recordsCount+' سجل · '+bases[f.basis]);
-   }else if(item.adapter==='local')node(doc,'p',row,'لا توجد خصائص محتوى مؤكدة قابلة للترشيح في هذه الفترة.');
+   }else if(['local','remote'].includes(item.adapter))node(doc,'p',row,'لا توجد خصائص محتوى مؤكدة قابلة للترشيح في هذه الفترة.');
    if(item.adapter==='protected'&&typeof openProtectedEthics==='function')button(doc,row,'فتح التقرير الحالي',()=>{if(live())openProtectedEthics();});
-   if(item.adapter==='local')node(doc,'p',row,'هذا التقرير الموجز لا يثبت تحقق المؤشر بمفرده، ولا يعتمد أو يربط شاهدًا تلقائيًا.');
+   if(['local','remote'].includes(item.adapter))node(doc,'p',row,'هذا التقرير الموجز لا يثبت تحقق المؤشر بمفرده، ولا يعتمد أو يربط شاهدًا تلقائيًا.');
   }
  }
  async function load(){
@@ -48,7 +49,18 @@ export function openV72Catalog(doc,{db,schoolId,schoolName,element,from,to,canVi
    const result=await db.rpc('sd_tamkeen_report_features_v72',{p_sd_school_id:schoolId,p_from:from,p_to:to});
    if(ticket!==seq||!live())return;
    if(result.error)throw Error('لم تتوفر قراءة مصرح بها.');
-   catalog=buildFeatureCatalog(result.data,{schoolId,from,to});render();
+   catalog=buildFeatureCatalog(result.data,{schoolId,from,to});
+   if(typeof requestSupervision==='function'){
+    try{
+     const remote=await requestSupervision({schoolId,from,to});
+     if(ticket!==seq||!live())return;
+     catalog=attachSupervision(catalog,remote,{schoolId,from,to});
+    }catch{
+     if(ticket!==seq||!live())return;
+     catalog=catalog.map(x=>x.type==='supervision_report'?{...x,state:'unavailable',basis:'تعذر التحقق من مصدر الإشراف؛ لا يُعرض على أنه خالٍ من السجلات.'}:x);
+    }
+   }
+   render();
    status.textContent='تمت قراءة المصادر المتاحة؛ النتائج للمراجعة وليست اعتمادًا للشواهد.';
    const has=typeof requestAnalysis==='function'&&catalog.some(x=>x.features.length)&&typeof element.details==='string'&&element.details.trim();
    analyze.disabled=!has;

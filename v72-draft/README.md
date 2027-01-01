@@ -85,3 +85,31 @@ re-runs the protected external evidence, legacy live evidence, and auth contract
 A real staging Supabase project is not configured in the current draft; do not
 create a billed project or deploy to production as a shortcut. Ejtaaz/supervision
 mappings and real model, role, snapshot and cross-school tests remain required.
+
+## Federated supervision source (draft only)
+The LIVE source is a separate database. `supervision-select.sql` is an
+operator-only aggregate query, verified read-only against the existing explicit
+platform and school UUID mappings. It counts only completed duties with a
+submitted field report, a valid period and a published/archived term; observed
+indicator keys are whitelisted, no individual ratings, notes, or staff records
+are returned. Pending/uncovered or incomplete duties are review-only. A source
+that cannot be connected is distinct from a verified empty source.
+
+`supervision-scope-draft.sql` requires the existing active Documents bridge,
+active portal link, unambiguous school, and existing school admin checks.
+`supervision-rpc-draft.sql` belongs only to disposable LIVE staging, granted
+only to its server-side service role. The proposed separate staging Edge
+Function resolves school scope from a verified Documents token, passes only
+verified scope to LIVE, checks the returned scope, rechecks access and strips
+external IDs before returning. It refuses known production project refs.
+`supervision-source.mjs` permits an optional verified remote aggregate in the
+generic catalog and matching contract; empty/unverified content is never
+nominated. The picker and model service can consume the verified result but
+no remote transport is configured in the deployed application. No existing
+source function is replaced.
+
+`school-readiness-select.sql` inventories explicit school mappings for an
+authorized operator only. Portal-only schools need their own Documents record,
+authorized accounts, and verified explicit link before evidence is enabled.
+`EJTAZ-PROVENANCE.md` records the separate publication/session attribution
+prerequisite; past records are not assigned based on current owner membership.
