@@ -12,7 +12,7 @@ await fs.mkdir(path.join(one,'sub'),{recursive:true});await fs.mkdir(two);
 const a='تقرير تنفيذ برنامج التطوع وخدمة المجتمع. نتائج أعمال الطلاب.';
 await fs.writeFile(path.join(one,'a.txt'),a);await fs.writeFile(path.join(one,'sub','b.txt'),'تطوع الطلاب، محضر تنفيذ البرنامج.');
 await fs.writeFile(path.join(two,'copy.txt'),a);await fs.writeFile(path.join(two,'c.txt'),'تقرير آخر عن التطوع والممارسة.');
-const routes={'/':{file:path.join(repo,'tests','external-evidence-fixture.html'),type:'text/html; charset=utf-8'},'/external-evidence-v6816.mjs':{file:path.join(repo,'external-evidence-v6816.mjs'),type:'text/javascript; charset=utf-8'}};
+const routes={'/':{file:path.join(repo,'tests','external-evidence-fixture.html'),type:'text/html; charset=utf-8'},'/external-evidence-v6816.mjs':{file:path.join(repo,'external-evidence-v6816.mjs'),type:'text/javascript; charset=utf-8'},'/live-evidence-v70.mjs':{file:path.join(repo,'live-evidence-v70.mjs'),type:'text/javascript; charset=utf-8'}};
 const server=http.createServer(async (req,res)=>{try{const r=routes[new URL(req.url,'http://127.0.0.1').pathname];if(!r){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',r.type);res.end(await fs.readFile(r.file));}catch{res.writeHead(500);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
@@ -126,7 +126,7 @@ try{
   const factory=new Function(source+`
   function node(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;parent?.append(n);return n;}
   function btn(parent,text,action){const n=node('button',text,parent);n.type='button';n.onclick=action;return n;}
-  const db=window.testDB,user={id:'u1'},editable=true,publicView=false,school={id:'school-1',slug:'sample'},sdEvidenceSnapshot=null;
+  const db=window.testDB,user={id:'u1'},editable=true,publicView=false,school={id:'school-1',slug:'sample',name:'مدرسة اختبار'},sdEvidenceSnapshot=null;
   let sdEvidenceReturn,sdEvidenceHub,cache=null;
   function sdActiveEvidenceHub(e,id){return sdEvidenceHub?.dialog.open?sdEvidenceHub:null;}
   function sdAIPeek(){return cache;}
@@ -157,7 +157,7 @@ try{
   const factory=new Function(source+`
   function node(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;parent?.append(n);return n;}
   function btn(parent,text,action){const n=node('button',text,parent);n.type='button';n.onclick=action;return n;}
-  const user={id:'u1'},editable=true,publicView=false,school={id:'school-1',slug:'sample'},sdEvidenceSnapshot=null;
+  const user={id:'u1'},editable=true,publicView=false,school={id:'school-1',slug:'sample',name:'مدرسة اختبار'},sdEvidenceSnapshot=null;
   const element={id:'ethics-1',title:'تنشر المدرسة قواعد السلوك الوظيفي وأخلاقيات مهنة التعليم',details:'ورش عمل دورية ومتابعة الإقرارات',standard_id:'s1'};
   const report={scope:'admin',cycle:'first-cycle',live_source:true,total_teachers:5,completed:2,in_progress:1,remaining:3,not_started:2,completion_rate:40,generated_at:'2026-01-01T00:00:00Z'};
   const match={element_id:element.id,source_id:'ethics-source',match_type:'direct',evidence_kind:'supporting',can_nominate:true,match_reason:'مطابقة معتمدة للعنصر',source:{source_id:'ethics-source',source_type:'ethics_report',title:'تقرير ميثاق أخلاقيات مهنة التعليم',report}};
@@ -196,6 +196,18 @@ try{
  await ethicsHub.getByText('1 مرشح وصفي للمراجعة',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.ethicsTest.nominateCalls),0);
  const tamkeen=ethicsHub.locator('section').filter({has:page.getByRole('heading',{name:'تمكين معلم',exact:true})});
+ await tamkeen.getByRole('button',{name:'عرض تقرير الإنجاز المتكامل',exact:true}).click();
+ const v71=page.getByRole('dialog',{name:'تقرير الشاهد المتكامل V71'});
+ await v71.waitFor();
+ await v71.getByText('مدرسة اختبار',{exact:true}).waitFor();
+ assert.equal(await v71.getByRole('button',{name:'نسخة وقت الاعتماد',exact:true}).isEnabled(),false);
+ await v71.getByRole('button',{name:'التفاصيل الداخلية',exact:true}).click();
+ await v71.getByRole('button',{name:'التقرير الحي',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await v71.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true,'report dialog fits mobile viewport');
+ await v71.getByRole('button',{name:'إغلاق التقرير',exact:true}).click();
+ await page.setViewportSize({width:1200,height:850});
+ assert.equal(await page.evaluate(()=>window.ethicsTest.approveCalls),0,'report viewing must never approve');
  await tamkeen.getByRole('button',{name:'اختيار الشواهد'}).click();
  const livePicker=page.locator('dialog[open]').filter({has:page.getByRole('heading',{name:'شواهد تمكين الإلكترونية'})});
  await livePicker.getByText('نسبة الاستكمال: 40%',{exact:true}).waitFor();
@@ -205,6 +217,13 @@ try{
  await tamkeen.getByRole('button',{name:'اختيار الشواهد'}).click();
  await livePicker.getByText('إحصاءات التقرير المحفوظة وقت الاعتماد',{exact:true}).waitFor();
  assert.equal(await livePicker.getByRole('button',{name:'اعتماد وربط التقرير بالشواهد',exact:true}).count(),0,'no duplicate approval');
+ await livePicker.getByRole('button',{name:'عرض تقرير الإنجاز المتكامل',exact:true}).click();
+ await v71.waitFor();
+ assert.equal(await v71.getByRole('button',{name:'نسخة وقت الاعتماد',exact:true}).isEnabled(),true);
+ await v71.getByRole('button',{name:'نسخة وقت الاعتماد',exact:true}).click();
+ await v71.getByText('حالة النسخة: معتمدة ومحفوظة',{exact:true}).waitFor();
+ await v71.getByRole('button',{name:'إغلاق التقرير',exact:true}).click();
+ assert.equal(await page.evaluate(()=>window.ethicsTest.approveCalls),1,'opening saved snapshot must not approve again');
  await livePicker.getByRole('button',{name:'رجوع للمصادر',exact:true}).click();
  await ethicsHub.getByRole('button',{name:'إنهاء',exact:true}).click();
  await page.evaluate(()=>{window.ethicsTest.failAI=true;window.openEthics();});
