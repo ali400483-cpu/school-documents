@@ -5,7 +5,28 @@ export function driveFolderId(input){
  try{const u=new URL(input.trim());if(u.protocol!=='https:'||u.hostname!=='drive.google.com'||u.username||u.password||u.port)return null;const id=u.pathname.match(/\/folders\/([A-Za-z0-9_-]+)(?:\/|$)/)?.[1]||(u.pathname==='/open'?u.searchParams.get('id'):null);return /^[A-Za-z0-9_-]{10,180}$/.test(id||'')?id:null;}catch{return null;}
 }
 export function uniqueByHash(rows){
- const seen=new Set();return rows.filter(x=>{if(seen.has(x.content_sha256))return false;seen.add(x.content_sha256);return true;});
+ const rank={read:3,partial:2,unreadable:1},best=new Map();
+ for(const row of rows){const old=best.get(row.content_sha256);if(!old||(rank[row.index_state]||0)>(rank[old.index_state]||0))best.set(row.content_sha256,row);}
+ return [...best.values()];
+}
+export const MATCH_ENGINE_VERSION='V68.16-content-features-2';
+// Return completed batches even if a later request fails; never count a
+// malformed/mismatched response or present it as a successful analysis.
+export async function analyzeEvidenceBatches(ready,invoke,onBatch=()=>{}){
+ let done=0;const results=new Map();
+ for(let i=0;i<ready.length;i+=15){
+  const ids=ready.slice(i,i+15).map(x=>x.id),expected=new Set(ids);
+  try{
+   const data=await invoke(ids);
+   if(!data?.success)throw Error(data?.error||'تعذر التحليل الذكي');
+   if(data.version!==MATCH_ENGINE_VERSION)throw Error('محرك الترشيح على الخادم لم يحدّث بعد؛ لا تُعرض نتائج إصدار مختلف.');
+   const batch=data.results;
+   if(!Array.isArray(batch)||batch.length!==ids.length||new Set(batch.map(r=>r?.file_id)).size!==ids.length||batch.some(r=>!expected.has(r?.file_id)||r.engine_version!==MATCH_ENGINE_VERSION))throw Error('نتائج الدفعة غير مكتملة أو غير متطابقة.');
+   for(const r of batch)results.set(r.file_id,r);
+   done+=ids.length;onBatch(done,ready.length);
+  }catch(e){return {done,total:ready.length,results,error:e?.message||'تعذر التحليل الذكي'};}
+ }
+ return {done,total:ready.length,results,error:null};
 }
 const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
 const digest=async file=>hex(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
@@ -202,8 +223,13 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
   const attached=new Set(existing.map(x=>x.external_content_sha256).filter(Boolean));for(const h of attached)selected.delete(h);
   const analyze=button(pick,'تحليل محتوى المجلدات',()=>work(async()=>{
    const ready=rows.filter(x=>x.index_state!=='unreadable'&&!attached.has(x.content_sha256));if(!ready.length)throw Error('لا توجد ملفات مقروءة غير مرتبطة.');
-   let done=0;for(let i=0;i<ready.length;i+=15){status.textContent='التحليل الذكي: '+done+' / '+ready.length;const response=await db.functions.invoke('sd-external-match-v6816',{body:{school_id:schoolId,element_id:element.id,file_ids:ready.slice(i,i+15).map(x=>x.id)}});const data=check(response);if(!data?.success)throw Error(data?.error||'تعذر التحليل الذكي');for(const r of data.results||[])results.set(r.file_id,r);done+=Math.min(15,ready.length-i);}
-   status.textContent='تم تحليل '+done+' ملف. راجع النتائج والأدلة قبل الربط.';await drawPicker();
+   // A fresh run cannot silently inherit prior recommendations.
+   results.clear();selected.clear();
+   status.textContent='التحليل الذكي: 0 / '+ready.length;
+   const run=await analyzeEvidenceBatches(ready,async ids=>check(await db.functions.invoke('sd-external-match-v6816',{body:{school_id:schoolId,element_id:element.id,file_ids:ids}})),(done,total)=>{status.textContent='التحليل الذكي: '+done+' / '+total;});
+   for(const [id,r] of run.results)results.set(id,r);
+   await drawPicker();
+   status.textContent=run.error?'تم تحليل '+run.done+' / '+run.total+' ملف. لم تكتمل بقية الملفات: '+run.error+' — أعد التحليل للاستكمال.':'تم تحليل '+run.done+' ملف. راجع النتائج والأدلة قبل الربط.';
   }));analyze.disabled=!rows.some(x=>x.index_state!=='unreadable'&&!attached.has(x.content_sha256));
   let only=field(pick,'إظهار المرشحة فقط','checkbox');only.checked=true;let search=field(pick,'البحث في الملفات');search.placeholder='اسم الملف أو المجلد';
   const list=dom('div',pick),count=meta(pick,'');const reviewLabel=dom('label',pick);const review=dom('input',reviewLabel);review.type='checkbox';reviewLabel.append(document.createTextNode(' راجعت محتوى الشواهد المحددة وتأكدت من ارتباطها بالمؤشر والمدرسة والفترة.'));reviewLabel.style.display='block';
@@ -234,3 +260,4 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
  }
  await work(draw);
 }
+
