@@ -1,11 +1,17 @@
 name: External evidence verification
 on:
+  workflow_call:
+    inputs:
+      candidate_sha:
+        required: true
+        type: string
   pull_request:
     branches: [main]
     paths:
       - 'index.html'
       - 'external-evidence-v6816.mjs'
       - 'supabase/functions/sd-external-match-v6816/**'
+      - 'supabase/functions/sd-evidence-gap-v71/**'
       - 'tests/external-evidence*'
       - '.github/workflows/external-evidence-test.yml'
   push:
@@ -21,6 +27,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          ref: ${{ inputs.candidate_sha || github.sha }}
       - name: Unit checks
         run: |
           node --check external-evidence-v6816.mjs
