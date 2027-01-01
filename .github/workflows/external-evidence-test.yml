@@ -8,6 +8,7 @@ on:
       - 'live-evidence-v70.mjs'
       - 'tests/live-evidence-v70.test.mjs'
       - 'supabase/functions/sd-external-match-v6816/**'
+      - 'supabase/functions/sd-external-match-v6816-v3/**'
       - 'tests/external-evidence*'
       - '.github/workflows/external-evidence-test.yml'
   push:
