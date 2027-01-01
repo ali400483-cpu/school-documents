@@ -32,27 +32,48 @@ try{
  assert.equal(await page.evaluate(()=>window.testTables.sd_external_folders.length),2);
  assert.ok(await page.evaluate(()=>window.testTables.sd_external_files.some(f=>f.relative_path==='sub/b.txt')));
  assert.ok(await page.evaluate(()=>window.testTables.sd_external_files.every(f=>f.index_state==='read'&&f.pages[0]?.text)));
- // Verify the user's reported case: no empty-looking result and no manual list by default.
+ // V68.16.8: the user can review saved files before scoring and even when none match.
+ const choicesBefore=page.locator('.bridge-source-title input[type=checkbox]');
+ assert.equal(await choicesBefore.count(),3,'saved files visible even before matching');
+ const folderOne=page.locator('article.bridge-linked-row').filter({hasText:'one · محلي'});
+ await folderOne.getByText('استعراض ملفات المجلد (2)',{exact:true}).click();
+ const browse=folderOne.locator('details');
+ await browse.getByText('a.txt',{exact:true}).waitFor();
+ await browse.getByText('b.txt',{exact:true}).waitFor();
+ await browse.getByLabel('البحث في ملفات المجلد').fill('sub/b');
+ assert.equal(await browse.locator('article.bridge-sourcecard').count(),1);
+ await browse.getByRole('button',{name:'معاينة الملف'}).click();
+ const preview=page.locator('dialog[open]').last();
+ assert.equal(await preview.getByRole('link',{name:'فتح الملف الأصلي الخاص (الرابط صالح لخمس دقائق)'}).getAttribute('href'),'https://example.com/test');
+ await preview.getByRole('button',{name:'إغلاق',exact:true}).click();
+ await browse.getByRole('button',{name:'اختيار في قائمة الشواهد'}).click();
+ await page.waitForFunction(()=>document.querySelector('.bridge-source-title strong')?.textContent==='b.txt');
+ assert.equal(await choicesBefore.count(),1);
+ await page.getByLabel('المجلد',{exact:true}).selectOption('');
+ await page.getByLabel('البحث داخل النتائج',{exact:true}).fill('');
+ assert.equal(await choicesBefore.count(),3);
+ console.log('PASS: browse folder, search, preview and review unscored files, preserve selected folder source');
+
  await page.evaluate(()=>window.matchMode='none');
  await page.getByRole('button',{name:/تحليل محتوى المجلدات|عرض التحليل المحفوظ/}).click();
  await page.getByText('لا توجد شواهد مرشحة أو مساندة وفق المؤشر.',{exact:false}).waitFor();
- assert.equal(await page.locator('.bridge-sourcecard').count(),0,'rejected files hidden by default');
+ assert.equal(await page.locator('[data-kind=excluded]').count(),3,'non-recommended files remain visible for manual review');
  assert.match(await page.locator('.sd-external-summary').textContent(),/تم تحليل: 3/);
  await page.evaluate(()=>(window.matchMode='mixed',window.testTables.sd_external_assessments.length=0));
  await page.getByRole('button',{name:/تحليل محتوى المجلدات|عرض التحليل المحفوظ/}).click();
  await page.locator('[data-kind=direct]').waitFor();
  assert.equal(await page.locator('[data-kind=direct]').count(),1);
  assert.equal(await page.locator('[data-kind=supporting]').count(),1);
- assert.equal(await page.locator('[data-kind=excluded]').count(),0);
+ assert.equal(await page.locator('[data-kind=excluded]').count(),1,'excluded file clearly labeled and visible for manual review');
  const stats=await page.evaluate(()=>window.summary());assert.equal(stats.recommended,1);assert.equal(stats.supporting,1);
  const calls=await page.evaluate(()=>window.matchCalls.length);await close.click();await page.locator('dialog[open]').waitFor({state:'detached'});await page.evaluate(()=>window.reopen());await page.locator('[data-kind=direct]').waitFor();assert.equal(await page.evaluate(()=>window.matchCalls.length),calls,'reopening preserves matching results without another model request');
 
  assert.equal(await page.locator('.bridge-source-title strong').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16),true);
  assert.equal(await page.locator('.bridge-sourcecard .bridge-meta').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=14&&getComputedStyle(n).opacity==='1'),true);
- await page.getByText('عرض الملفات الأخرى للمراجعة الاختيارية (1)',{exact:true}).click();
- await page.locator('[data-kind=excluded]').waitFor();
- await page.getByText('عرض الملفات الأخرى للمراجعة الاختيارية (1)',{exact:true}).click();
+ await page.getByText('الملفات الأخرى للمراجعة اليدوية (1)',{exact:true}).click();
  await page.locator('[data-kind=excluded]').waitFor({state:'detached'});
+ await page.getByText('الملفات الأخرى للمراجعة اليدوية (1)',{exact:true}).click();
+ await page.locator('[data-kind=excluded]').waitFor();
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.locator('.sd-external-summary').isVisible(),true);
  assert.equal(await page.locator('.bridge-source-title strong').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=16),true);
@@ -102,6 +123,9 @@ try{
  const saved=await page.evaluate(()=>{const f=window.testTables.sd_external_folders.find(f=>f.name==='many');return window.testTables.sd_external_files.filter(x=>x.folder_id===f.id).length});
  assert.ok(saved>=5&&saved<=20);
  const entry=page.locator('article.bridge-linked-row').filter({hasText:'many · محلي'});
+ await entry.getByText('استعراض ملفات المجلد ('+saved+')',{exact:true}).click();
+ await entry.locator('details article.bridge-sourcecard').first().waitFor();
+ assert.equal(await entry.locator('details article.bridge-sourcecard').count(),saved,'incomplete saved files can be reviewed');
  let previous=saved;
  while(previous<122){
   await entry.getByRole('button',{name:'استكمال الدفعة التالية'}).click();
