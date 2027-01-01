@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "artifact_sha256": null,
+  "environment": "not_verified",
+  "operator_review": "pending",
+  "checks": {
+    "fresh_login": {
+      "status": "pending",
+      "verified_at": null,
+      "evidence_reference": "New candidate: prior unsuccessful preview login is not treated as approval."
+    },
+    "existing_session": {
+      "status": "pending",
+      "verified_at": null,
+      "evidence_reference": null
+    },
+    "recovery_delivery_and_link": {
+      "status": "pending",
+      "verified_at": null,
+      "evidence_reference": null
+    },
+    "authorized_and_denied_roles": {
+      "status": "pending",
+      "verified_at": null,
+      "evidence_reference": null
+    },
+    "integrated_evidence_report": {
+      "status": "pending",
+      "verified_at": null,
+      "evidence_reference": null
+    },
+    "rollback_readiness": {
+      "status": "pending",
+      "verified_at": null,
+      "evidence_reference": null
+    }
+  }
+}
