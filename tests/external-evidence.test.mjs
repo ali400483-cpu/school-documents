@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {driveFolderId,uniqueByHash,fitsImportBatch,validExternalResults} from '../external-evidence-v6816.mjs';
-const code=fs.readFileSync(new URL('../supabase/functions/sd-external-match-v6816/index.ts',import.meta.url),'utf8').replace(/^import[^\n]*\n/,'').split('Deno.serve(')[0]+'\nexport {profile,scoreResult};';
+import {driveFolderId,uniqueByHash,fitsImportBatch,validExternalResults,validateAnalysisBatch,MATCH_ENGINE} from '../external-evidence-v6816.mjs';
+const code=fs.readFileSync(new URL('../supabase/functions/sd-external-match-v6816-v3/index.ts',import.meta.url),'utf8').replace(/^import[^\n]*\n/,'').split('Deno.serve(')[0]+'\nexport {profile,scoreResult};';
 const {profile,scoreResult}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const e={title:'تدعم المدرسة حصول المعلمين على الرخصة المهنية',details:'توفير مواد تدريبية للرخصة المهنية للمعلمين وتخصيص وقت ودورات تدريبية ونتائج متابعة'};
 const good={id:'b',index_state:'read',pages:[{label:'صفحة 2',text:'تم تنفيذ دورة تدريبية للرخصة المهنية للمعلمين. مواد تدريبية للرخصة المهنية، تخصيص وقت، متابعة نتائج وتوقيع المشاركين.'}]};
@@ -79,8 +79,34 @@ test('batch caps: 20 files, 100 MiB total and 50 MiB each',()=>{
 });
 test('saved external results never advertise stale or unreadable evidence',()=>{
  const f={id:'f',present:true,index_state:'read',content_sha256:'abc',indexed_at:'now'};
- const a={file_id:'f',content_sha256:'abc',result:{file_id:'f',indexed_at:'now',engine_version:'V68.16-content-features-2',recommended:true}};
+ const a={file_id:'f',content_sha256:'abc',result:{file_id:'f',indexed_at:'now',engine_version:'V68.16-content-features-3',recommended:true}};
  assert.equal(validExternalResults([f],[a]).size,1);
  for(const stale of [{...f,indexed_at:'later'},{...f,present:false},{...f,index_state:'unreadable'},{...f,content_sha256:'new'}])assert.equal(validExternalResults([stale],[a]).size,0);
  assert.equal(validExternalResults([f],[{...a,result:{...a.result,engine_version:'old'}}]).size,0);
+});
+
+test('prefer the readable copy of identical content',()=>{
+ const rows=[{id:'x',content_sha256:'hash',index_state:'unreadable'},{id:'y',content_sha256:'hash',index_state:'partial'},{id:'z',content_sha256:'hash',index_state:'read'}];
+ assert.deepEqual(uniqueByHash(rows).map(f=>f.id),['z']);
+});
+test('a proposed empty template cannot prove actual practice',()=>{
+ const f={...good,pages:[{label:'النص',text:'نموذج فارغ للرخصة المهنية للمعلمين. تقرير نتائج متابعة توقيع المشاركين. سيتم تنفيذ دورة تدريبية للرخصة المهنية.'}]};
+ const p=profile(e,f,1);assert.ok(p.evidence);assert.equal(scoreResult(f,p,model).dimensions.practice,0);
+});
+test('a cited unrelated page cannot prove practice and invalid ordinals never produce scores',()=>{
+ const f={...good,pages:[{label:'صفحة 1',text:'الرخصة المهنية للمعلمين، مراجع ومواد تدريبية وتخصيص وقت.'},{label:'صفحة 2',text:'تم تنفيذ برنامج التطوع وخدمة المجتمع.'}]};
+ const p=profile(e,f,1);assert.ok(p.evidence);assert.equal(scoreResult(f,p,model).dimensions.practice,0);
+ assert.equal(scoreResult(f,p,{...model,locations:[2]}).score,null);
+});
+test('examples must be grounded in cited pages',()=>{
+ const f={...good,pages:[{label:'النص',text:'الرخصة المهنية للمعلمين.'}]};
+ const p=profile(e,f,1);assert.ok(p.evidence);assert.equal(scoreResult(f,p,model).dimensions.examples,0);
+});
+test('deployment and file fingerprint gate rejects stale, incomplete or mixed batches',()=>{
+ const batch=[{id:'a',indexed_at:'now'},{id:'b',indexed_at:'now'}];
+ const correct={success:true,version:MATCH_ENGINE,results:batch.map(f=>({file_id:f.id,indexed_at:f.indexed_at,engine_version:MATCH_ENGINE}))};
+ assert.equal(validateAnalysisBatch(batch,correct).length,2);
+ for(const invalid of [{...correct,version:'old'},{...correct,results:correct.results.slice(1)},{...correct,results:[correct.results[0],correct.results[0]]},{...correct,results:[correct.results[0],{...correct.results[1],file_id:'other'}]},{...correct,results:[correct.results[0],{...correct.results[1],indexed_at:'later'}]}]){
+  assert.throws(()=>validateAnalysisBatch(batch,invalid));
+ }
 });
