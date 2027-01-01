@@ -239,7 +239,7 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
    status.textContent='تم تحليل '+done+' ملف. راجع النتائج والأدلة قبل الربط.';await drawPicker();
   }));analyze.disabled=!rows.some(x=>x.index_state!=='unreadable'&&!attached.has(x.content_sha256));
   if(pickerFolder&&!folders.some(f=>f.id===pickerFolder))pickerFolder='';
-  const folderLabel=dom('label',pick,'المجلد');folderLabel.style.display='grid';const folderSelect=dom('select',folderLabel);
+  const folderLabel=dom('label',pick,'المجلد');folderLabel.style.display='grid';const folderSelect=dom('select',folderLabel);folderSelect.setAttribute('aria-label','المجلد');
   const allOption=dom('option',folderSelect,'جميع المجلدات');allOption.value='';
   for(const f of folders){const option=dom('option',folderSelect,f.name);option.value=f.id;}
   folderSelect.value=pickerFolder;
