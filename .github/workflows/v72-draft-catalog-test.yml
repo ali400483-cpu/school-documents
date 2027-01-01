@@ -1,0 +1,38 @@
+name: V72 draft catalog isolation
+on:
+  push:
+    branches: [draft/v72-tamkeen-unified-source-catalog]
+    paths: ['v72-draft/**', '.github/workflows/v72-draft-catalog-test.yml']
+  pull_request:
+    branches: [fix/v71-evidence-folder-review-20270101]
+    paths: ['v72-draft/**', '.github/workflows/v72-draft-catalog-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: fixture-only-v72
+          POSTGRES_DB: fixture_v72
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -d fixture_v72 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test catalog payload contract
+        run: node --test v72-draft/catalog.test.mjs
+      - name: Test draft RPC in disposable local PostgreSQL only
+        env:
+          PGPASSWORD: fixture-only-v72
+        run: |
+          if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          psql -h localhost -p 5432 -U postgres -d fixture_v72 -v ON_ERROR_STOP=1 -f v72-draft/catalog-postgres-test.sql
