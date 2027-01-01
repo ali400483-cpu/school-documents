@@ -30,9 +30,16 @@ test('report renders on desktop and mobile, opens print preview with live and ar
   const wait=page.waitForEvent('popup');await page.getByRole('button',{name:label,exact:true}).click();const p=await wait;
   await p.locator('.v70-executive').waitFor();const text=await p.locator('main').innerText();
   assert.ok(text.includes(percentage));assert.ok(!text.includes(excluded));assert.doesNotMatch(text,/صلة الشاهد بالعنصر|متطلبات الاستكمال|لم يزوّد المصدر|لا تتوافر نسخة اعتماد/);
+  assert.equal(await p.locator('.v70-exec-school').first().innerText(),'مدرسة تجريبية');
+  assert.match(text,/لا تمثل نسبة تحقق المؤشر ولا تقييم الخطة التشغيلية/);
+  if(label==='تقرير الإنجاز / حفظ PDF') {assert.match(text,/قراءة حية مستقلة/);assert.match(text,/آخر قراءة من المصدر/);}
+  else {assert.match(text,/حالة النسخة: معتمدة ومحفوظة/);assert.doesNotMatch(text,/آخر قراءة من المصدر/);}
+  await p.setViewportSize({width:375,height:800});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no executive mobile horizontal scroll');
   if(label==='تقرير الإنجاز / حفظ PDF'){assert.equal(await p.locator('.v70-practice-annex').count(),1);assert.match(text,/نموذج مكتمل/);assert.match(text,/64 \/ 64/);assert.doesNotMatch(text,/PRIVATE_FIXTURE_ID/);}
   else assert.equal(await p.locator('.v70-practice-annex').count(),0);
   await p.emulateMedia({media:'print'});const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+  const pageCount=(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;
+  assert.equal(pageCount,label==='تقرير الإنجاز / حفظ PDF'?2:1,'one main A4 page and a separate annex only when supplied');
   await p.close();
  }
  await popup.close();
@@ -52,3 +59,4 @@ test('report renders on desktop and mobile, opens print preview with live and ar
  const verified=page.getByRole('link',{name:'فتح التقرير الأصلي في تمكين'});assert.equal(await verified.getAttribute('href'),'https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics');assert.equal(await verified.getAttribute('rel'),'noopener noreferrer');
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 });
+

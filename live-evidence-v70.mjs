@@ -176,9 +176,12 @@ export function renderAchievementReport(doc,parent,report,{archived=false}={}){
   const metrics=archived?report.snapshot:report.metrics;
   const followup=archived?report.snapshotAdmin:report.adminFollowup;
   const head=el(doc,parent,'header',null,'v70-exec-head');
-  el(doc,head,'p','تمكين معلم | '+report.schoolName,'v70-exec-school');
+  el(doc,head,'p',report.schoolName,'v70-exec-school');
+  el(doc,head,'p','تمكين معلم — الشواهد الرقمية','v70-exec-platform');
   el(doc,head,'h3',report.title,'v70-title');
   el(doc,head,'p',archived?'تقرير الإنجاز — نسخة البيانات عند الاعتماد':'تقرير الإنجاز — البيانات الحية','v70-exec-subtitle');
+  el(doc,head,'p',archived?'حالة النسخة: معتمدة ومحفوظة':'حالة ربط الشاهد: '+report.status,'v70-exec-status');
+  if(!archived&&report.approved)el(doc,head,'p','هذه قراءة حية مستقلة عن نسخة الاعتماد المحفوظة.','v70-exec-version');
   const info=el(doc,parent,'div',null,'v70-exec-meta');
   const scope=archived?report.snapshotScope:report.scope;
   if(scope!==missing)el(doc,info,'p','نطاق التقرير: '+scope);
@@ -187,7 +190,7 @@ export function renderAchievementReport(doc,parent,report,{archived=false}={}){
   const date=archived?report.snapshotGeneratedAt:report.generatedAt;
   if(date!==missing)el(doc,info,'p','تاريخ بيانات المصدر: '+formatTimestamp(date));
   if(archived&&report.approvedAt!==missing)el(doc,info,'p','تاريخ الاعتماد: '+formatTimestamp(report.approvedAt));
-  if(!archived&&report.status!=='معتمد ومرتبط')el(doc,info,'p','حالة التقرير: '+report.status);
+  if(!archived&&report.readAt!==missing)el(doc,info,'p','آخر قراءة من المصدر: '+formatTimestamp(report.readAt));
   const hero=el(doc,parent,'section',null,'v70-exec-hero');
   el(doc,hero,'p','نسبة استكمال الإقرارات','v70-exec-label');
   el(doc,hero,'strong',displayed(metrics.percentage,'%'),'v70-exec-value');
@@ -199,10 +202,12 @@ export function renderAchievementReport(doc,parent,report,{archived=false}={}){
   const forwarded=archived?report.snapshotTeacherForwardedCount:report.teacherForwardedCount;
   if(forwarded!=null)el(doc,parent,'p','المعلمون الذين أرسلوا شاهد الممارسة مباشرة: '+forwarded,'v70-note');
   if(report.ethics)el(doc,parent,'p','تُحتسب الإقرارات المكتملة بعد إرسال الإقرار الذاتي للمعلم.','v70-note');
+  if(report.ethics)el(doc,parent,'p','نسبة استكمال الإقرارات لا تمثل نسبة تحقق المؤشر ولا تقييم الخطة التشغيلية.','v70-exec-definition');
   for(const issue of metrics.issues)el(doc,parent,'p',issue,'v70-warning');
   if(followup){el(doc,parent,'h4','الإنجاز في المتابعة الإدارية');addFacts(doc,parent,followup.rows,'v70-exec-metrics');for(const issue of followup.issues)el(doc,parent,'p',issue,'v70-warning');}
-  if(!archived&&report.sourceUrl){const a=el(doc,parent,'a','المصدر: التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';}
-  else el(doc,parent,'p','المصدر: تمكين معلم','v70-exec-source');
+  const provenance=el(doc,parent,'footer',null,'v70-exec-source');
+  el(doc,provenance,'p',archived?'المصدر: تمكين معلم — بيانات محفوظة وقت الاعتماد':'المصدر: تمكين معلم');
+  if(!archived&&report.sourceUrl){const a=el(doc,provenance,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';if(report.sourceLinkVerifiedAt)el(doc,provenance,'p','تم التحقق من الرابط: '+formatTimestamp(report.sourceLinkVerifiedAt),'v70-note');}
   const reference=archived?report.snapshotOfficialReference:report.officialReference;
   if(reference)renderOfficialReference(doc,parent,reference);
   const practice=archived?report.snapshotPractice:report.practiceSample;
@@ -211,19 +216,24 @@ export function renderAchievementReport(doc,parent,report,{archived=false}={}){
 }
 const executiveCss=`
 .v70-executive{color:#183d34;font-family:Arial,sans-serif}
-.v70-exec-head{background:#eef5f0;border-top:6px solid #19604f;padding:20px 22px 14px;border-radius:0 0 8px 8px}
-.v70-exec-head .v70-title{margin:7px 0;font-size:23px;line-height:1.45;border:0;padding:0}
-.v70-exec-school{color:#44645a;font-weight:700;font-size:14px}
-.v70-exec-subtitle{font-size:16px;color:#365f50}
-.v70-exec-meta{margin:12px 0;color:#52665d;font-size:13px;border-bottom:1px solid #dce8e1;padding-bottom:10px}
-.v70-exec-hero{margin:16px 0 12px;padding:20px;background:#f0f7f3;border:1px solid #d1e1d7;border-radius:10px;text-align:center}
+.v70-exec-head{background:#f4f7f5;border-top:6px solid #19604f;border-bottom:1px solid #b9cec3;padding:18px 22px 14px;border-radius:0 0 6px 6px}
+.v70-exec-head .v70-title{margin:8px 0 4px;font-size:25px;line-height:1.45;border:0;padding:0;overflow-wrap:anywhere}
+.v70-exec-school{color:#183d34;font-weight:700;font-size:19px}
+.v70-exec-platform{font-size:12px;color:#52665d}
+.v70-exec-subtitle{font-size:15px;color:#365f50;font-weight:700}
+.v70-exec-status{display:table;border:1px solid #b9cec3;border-radius:4px;padding:3px 9px;color:#185849;background:#fff;font-weight:700;font-size:13px}
+.v70-exec-version{font-size:12px;color:#52665d}
+.v70-exec-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:10px 0;color:#52665d;font-size:13px;border-bottom:1px solid #dce8e1;padding-bottom:8px}
+.v70-exec-meta p{margin:0;min-width:0}
+.v70-exec-hero{margin:12px 0;padding:14px 20px;background:#f0f7f3;border:1px solid #b9cec3;border-radius:6px;text-align:center}
 .v70-exec-label{font-size:16px;font-weight:700}.v70-exec-value{display:block;font-size:42px;line-height:1.4;color:#185849;direction:ltr}
 .v70-exec-track{height:13px;background:#dce8e1;border-radius:10px;overflow:hidden;margin:10px 0 0;direction:rtl}
 .v70-exec-fill{height:100%;background:#19604f;border-radius:10px}
-.v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v70-exec-metrics div{text-align:center;padding:14px 8px}.v70-exec-metrics dd{font-size:24px;color:#185849;line-height:1.3}
+.v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v70-exec-metrics div{text-align:center;padding:12px 8px;border-radius:4px}.v70-exec-metrics dd{font-size:25px;color:#185849;line-height:1.3}
+.v70-exec-definition{font-size:12px;color:#52665d;border-inline-start:3px solid #b9cec3;padding-inline-start:8px}
 .v70-official-reference{margin-top:14px;border:1px solid #dce8e1;border-radius:8px;padding:10px;break-inside:avoid}.v70-official-reference h4{margin-top:0}.v70-practice-annex{margin-top:24px;border-top:3px solid #19604f;padding-top:14px}.v70-practice-annex .v70-title{font-size:20px}.v70-practice-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-practice-facts dd{color:#185849;font-size:18px}.v70-exec-metrics dt{font-size:13px}.v70-exec-source{margin-top:20px!important;border-top:1px solid #dce8e1;padding-top:10px;color:#52665d;font-size:12px}
-@media screen and (max-width:480px){.v70-exec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-exec-head{padding:12px}.v70-exec-head .v70-title{font-size:20px}}
-@media print{.v70-executive .v70-practice-annex{break-before:page;border-top:4pt solid #19604f;margin:0;padding-top:12pt}.v70-executive .v70-practice-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-executive .v70-practice-facts dd{font-size:15pt}.v70-executive .v70-exec-head{padding:12pt 15pt 10pt;break-inside:avoid}.v70-executive .v70-title{font-size:18pt;border:0}.v70-exec-meta{font-size:10pt}.v70-exec-hero{padding:15pt;break-inside:avoid}.v70-exec-value{font-size:34pt}.v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.v70-exec-metrics dt{font-size:10pt}.v70-exec-metrics dd{font-size:19pt}.v70-exec-metrics div{padding:10pt 5pt}.v70-exec-source{font-size:10pt}.v70-executive{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media screen and (max-width:480px){.v70-exec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-exec-meta{grid-template-columns:1fr}.v70-exec-head{padding:12px}.v70-exec-head .v70-title{font-size:20px}}
+@media print{.v70-executive .v70-practice-annex{break-before:page;border-top:4pt solid #19604f;margin:0;padding-top:12pt}.v70-executive .v70-practice-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-executive .v70-practice-facts dd{font-size:15pt}.v70-executive .v70-exec-head{padding:9pt 12pt 8pt;break-inside:avoid}.v70-executive .v70-title{font-size:17pt;border:0}.v70-executive .v70-exec-school{font-size:14pt}.v70-executive .v70-exec-platform,.v70-exec-status,.v70-exec-version{font-size:9pt}.v70-exec-meta{font-size:9.5pt;break-inside:avoid}.v70-exec-hero{padding:9pt;break-inside:avoid}.v70-exec-value{font-size:31pt}.v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.v70-exec-metrics dt{font-size:10pt}.v70-exec-metrics dd{font-size:18pt}.v70-exec-metrics div{padding:8pt 5pt}.v70-exec-definition,.v70-exec-source{font-size:9pt;break-inside:avoid}.v70-executive{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 `;
 
 export function printLiveEvidenceReport(report,win=window,{mode='full'}={}){
@@ -312,6 +322,7 @@ export async function generateApprovedEvidencePdf(report,doc=document){
   const save=async p=>{const blob=await new Promise(resolve=>p.canvas.toBlob(resolve,'image/jpeg',0.94));if(!blob)throw Error('تعذر تجهيز صورة التقرير.');pages.push({jpeg:new Uint8Array(await blob.arrayBuffer()),width:W,height:H,linkRect:p.linkRect});};
   const p=make(),m=report.snapshot;
   header(p,report.title);text(p,'تقرير الإنجاز — نسخة الاعتماد',{size:30,bold:true,color:green});
+  if(report.snapshotScope!==missing)text(p,'نطاق التقرير: '+report.snapshotScope,{size:24,color:muted});
   if(report.snapshotCycle!==missing)text(p,'الدورة: '+(report.snapshotCycle==='first-cycle'?'الدورة الأولى':report.snapshotCycle),{size:24,color:muted});
   if(report.approvedAt!==missing)text(p,'تاريخ الاعتماد: '+formatTimestamp(report.approvedAt),{size:24,color:muted});
   if(report.snapshotGeneratedAt!==missing)text(p,'وقت بيانات المصدر: '+formatTimestamp(report.snapshotGeneratedAt),{size:24,color:muted});
@@ -321,6 +332,7 @@ export async function generateApprovedEvidencePdf(report,doc=document){
   if(report.snapshotTeacherForwardedCount!=null)text(p,'المعلمون الذين أرسلوا شاهد الممارسة مباشرة: '+report.snapshotTeacherForwardedCount,{size:24,color:muted});
   for(const issue of m.issues)text(p,issue,{size:25,color:'#76511b'});
   if(report.snapshotAdmin){text(p,'الإنجاز في المتابعة الإدارية',{size:30,bold:true});facts(p,report.snapshotAdmin.rows);for(const issue of report.snapshotAdmin.issues)text(p,issue,{size:25,color:'#76511b'});}
+  if(report.ethics)text(p,'نسبة استكمال الإقرارات لا تمثل نسبة تحقق المؤشر ولا تقييم الخطة التشغيلية.',{size:23,color:muted});
   line(p);text(p,'المصدر: تمكين معلم — بيانات محفوظة وقت الاعتماد',{size:23,color:muted});
   if(report.snapshotOfficialReference){const top=p.y;text(p,'فتح المدونة الرسمية لوزارة التعليم (PDF) — '+report.snapshotOfficialReference.decisionDate,{size:23,color:green});p.linkRect=[M/W*595.28,(H-p.y)/H*841.89,(W-M)/W*595.28,(H-top)/H*841.89];}
   await save(p);
@@ -359,3 +371,4 @@ export async function archiveApprovedEvidence({db,schoolId,linkId,source,element
  if(result.file_path!==path){try{await bucket.remove([path]);}catch{}}
  return {filePath:result.file_path,existing:result.existing===true};
 }
+

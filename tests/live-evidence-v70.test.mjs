@@ -149,6 +149,24 @@ test('V70.4 approved executive print uses saved metrics only, never live values'
  assert.match(text,/22\.22%/);assert.doesNotMatch(text,/42\.22%/);assert.match(text,/وقت|عند الاعتماد/);assert.doesNotMatch(text,/2026\/12\/30|الدورة الأولى/);
  assert.throws(()=>renderAchievementReport(doc,root,buildLiveEvidenceReport(input),{archived:true}),/لا تتوافر/);
 });
+test('official layout labels live and frozen versions and preserves provenance without inventing links',()=>{
+ const url='https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics';
+ const report=buildLiveEvidenceReport({...input,readAt:'2026-12-31T11:30:00Z',
+   source:{...source,report_url:url,report_link_verified_at:'2026-12-30T06:00:00Z'},
+   link:{status:'approved',approved_at:'2026-12-29T05:00:00Z',
+     approved_snapshot:{scope:'admin',cycle:'first-cycle',generated_at:'2026-12-29T03:00:00Z',total_teachers:45,completed:10,completion_rate:22.22}}});
+ const live=executiveFixture(),saved=executiveFixture();
+ renderAchievementReport(live.doc,live.root,report);renderAchievementReport(saved.doc,saved.root,report,{archived:true});
+ const a=allText(live.root),b=allText(saved.root);
+ assert.match(a,/مدرسة اختبار/);assert.match(a,/حالة ربط الشاهد: معتمد ومرتبط/);
+ assert.match(a,/قراءة حية مستقلة/);assert.match(a,/آخر قراءة من المصدر/);assert.match(a,/02:30:00 م/);
+ assert.match(a,/تم التحقق من الرابط/);assert.match(a,/لا تمثل نسبة تحقق المؤشر ولا تقييم الخطة التشغيلية/);
+ assert.match(b,/حالة النسخة: معتمدة ومحفوظة/);assert.match(b,/تاريخ الاعتماد/);
+ assert.doesNotMatch(b,/آخر قراءة من المصدر|قراءة حية مستقلة|تم التحقق من الرابط|42\.22%/);
+ const liveSource=live.root.children.find(x=>x.tag==='footer');assert.equal(liveSource.children.find(x=>x.tag==='a').href,url);
+ const savedSource=saved.root.children.find(x=>x.tag==='footer');assert.equal(savedSource.children.some(x=>x.tag==='a'),false);
+ assert.equal(report.metrics.completed,19);assert.equal(report.snapshot.completed,10);
+});
 test('V70.4 incomplete or inconsistent source data is never replaced by a made-up progress bar',()=>{
  const {doc,root}=executiveFixture();
  const report=buildLiveEvidenceReport({...input,source:{...source,report:{total_teachers:45,completed:50,completion_rate:110}}});
@@ -226,3 +244,4 @@ test('V70.7 direct teacher proof is explicit, bounded, private and frozen at app
   assert.equal(x.teacherForwardedCount,null);assert.notEqual(x.practiceSample?.origin,'teacher_account');
  }
 });
+
