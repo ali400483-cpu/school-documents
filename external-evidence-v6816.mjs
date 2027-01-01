@@ -1,4 +1,4 @@
-// V68.16.1 - visible import progress and safe continuation for large folders. No OAuth token is persisted.
+// V68.16.2 - browse and review imported files before and after smart matching. No OAuth token is persisted.
 const BUCKET='sd-external-evidence', FOLDERS='sd_external_folders', FILES='sd_external_files', MAX_BYTES=50*1024*1024, MAX_TEXT=160000, MAX_PAGES=100;
 const ALLOWED=/\.(pdf|docx|xlsx|pptx|png|jpe?g|webp|txt|csv)$/i;
 export function driveFolderId(input){
@@ -151,7 +151,7 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
  meta(driveBox,'يتطلب إعداد Google Drive API وOAuth لتطبيق الويب. يُستخدم تصريح قراءة مؤقت من حساب Google، ولا تحفظ المنصة الرمز. لا تجعل المجلد عامًا. تتم المزامنة بإذن المستخدم عند الطلب.');
  button(driveBox,'إضافة وربط المجلد',()=>work(async()=>{const id=driveFolderId(driveUrl.value);if(!id)throw Error('أدخل رابط مجلد Google Drive صالحًا.');if(!name.value.trim())throw Error('أدخل اسم المجلد.');const token=await tokenForDrive();const listing=await listDrive(id,token);const folder=check(await db.from(FOLDERS).insert({name:name.value.trim(),kind:'drive',drive_id:id,school_id:schoolId,created_by:userId}).select().single());await importFiles(folder,listing.out.map(x=>({path:x.path,drive:x})),token,listing.skipped);driveUrl.value='';name.value='';await draw();}));
  meta(body,'يقوم الفهرس بقراءة النص من المحتوى. الملفات والصور نفسها لا ترسل إلى نموذج الذكاء؛ تُرسل فقط خصائص تعليمية منضبطة وعبارات واردة في المؤشر العام. الدرجات تقديرية داخلية ولا تثبت تحقق المؤشر.');
- const collections=panel(body);const pick=element?panel(body):null;let busy=false,stopRequested=false,folders=[],files=[],results=new Map(),selected=new Set();
+ const collections=panel(body);const pick=element?panel(body):null;let busy=false,stopRequested=false,folders=[],files=[],results=new Map(),selected=new Set(),selectedSource=new Map(),pickerFolder='',pickerQuery='',pickerOnly=false;
  d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{d.remove();void releaseOCR();},{once:true});d.showModal();
  async function work(fn){if(busy||!d.open)return;busy=true;stopRequested=false;close.disabled=true;const controls=[...d.querySelectorAll('button,input')];const prior=controls.map(n=>n.disabled);controls.forEach(n=>n.disabled=true);status.textContent='جارٍ تنفيذ الطلب…';await pause();try{await fn();if(status.textContent==='جارٍ تنفيذ الطلب…')status.textContent='جاهز — اختر مجلدًا أو تابع العمل.';}catch(e){status.textContent=e?.message||String(e);}finally{bar.hidden=true;stop.hidden=true;stopRequested=false;busy=false;close.disabled=false;controls.forEach((n,i)=>{if(n.isConnected)n.disabled=prior[i];});await releaseOCR();}}
  async function tokenForDrive(){const value=clientId.value.trim();const t=await getDriveToken(value);localStorage.setItem('sd-drive-client-id:'+schoolId,value);return t;}
@@ -182,7 +182,38 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
   // A complete successful listing may flag missing files, never removes prior linked evidence.
   if(!errors&&!stopped&&!stopRequested&&!resume){for(const old of existing.filter(v=>v.present&&!seen.has(v.relative_path)))check(await db.from(FILES).update({present:false}).eq('school_id',schoolId).eq('id',old.id));}
   if(!errors&&!stopped&&!stopRequested)check(await db.from(FOLDERS).update({last_sync_at:new Date().toISOString()}).eq('school_id',schoolId).eq('id',folder.id));
-  results.clear();selected.clear();status.textContent=(stopped||stopRequested?'توقف الاستيراد بأمان عند '+processed+' / '+items.length+'. استكمله من المجلد المرتبط نفسه. ':'انتهى الاستيراد: ')+imported+' مفهرس/مرفوع، '+same+' دون تغيير، '+unread+' غير مقروء، '+skipped+' مستبعد، '+errors+' خطأ.'+(lastError?' آخر خطأ: '+lastError:'')+' الملفات غير المقروءة لا تُرشح تلقائيًا.';
+  results.clear();selected.clear();selectedSource.clear();status.textContent=(stopped||stopRequested?'توقف الاستيراد بأمان عند '+processed+' / '+items.length+'. استكمله من المجلد المرتبط نفسه. ':'انتهى الاستيراد: ')+imported+' مفهرس/مرفوع، '+same+' دون تغيير، '+unread+' غير مقروء، '+skipped+' مستبعد، '+errors+' خطأ.'+(lastError?' آخر خطأ: '+lastError:'')+' الملفات غير المقروءة لا تُرشح تلقائيًا.';
+ }
+ async function previewFile(f){
+  // Only a present file in a folder loaded for the current school can be previewed.
+  if(!files.some(x=>x.id===f.id&&x.object_path===f.object_path)||!folders.some(x=>x.id===f.folder_id))throw Error('الملف غير متاح لهذه المدرسة.');
+  const signed=check(await db.storage.from(BUCKET).createSignedUrl(f.object_path,300));const preview=dom('dialog',document.body);
+  dom('h3',preview,f.file_name);button(preview,'إغلاق',()=>preview.close());
+  const a=dom('a',preview,'فتح الملف الأصلي الخاص (الرابط صالح لخمس دقائق)');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener noreferrer';
+  preview.addEventListener('close',()=>preview.remove(),{once:true});preview.showModal();
+ }
+ function indexLabel(f){return {read:'مقروء بالكامل',partial:'قراءة جزئية',unreadable:'غير مقروء'}[f.index_state]||'غير معروف';}
+ function browseFolder(item,folder,folderFiles){
+  const details=dom('details',item);dom('summary',details,'استعراض ملفات المجلد ('+folderFiles.length+')');
+  let initialized=false;
+  details.addEventListener('toggle',()=>{if(!details.open||initialized)return;initialized=true;
+   if(!folderFiles.length){meta(details,'لا توجد ملفات محفوظة بعد. استكمل استيراد هذا المجلد.');return;}
+   const filter=field(details,'البحث في ملفات المجلد');filter.placeholder='اسم الملف أو المسار';
+   const count=meta(details,''),list=dom('div',details);let limit=50;
+   const more=button(details,'عرض المزيد',()=>{limit+=50;render();});
+   function render(){
+    list.replaceChildren();const q=filter.value.trim().toLowerCase();
+    const matches=folderFiles.filter(f=>(f.file_name+' '+f.relative_path).toLowerCase().includes(q));
+    for(const f of matches.slice(0,limit)){
+     const row=dom('article',list);row.className='bridge-sourcecard';dom('strong',row,f.file_name);meta(row,f.relative_path+' · '+indexLabel(f));
+     button(row,'معاينة الملف',()=>work(()=>previewFile(f)));
+     if(element)button(row,'اختيار في قائمة الشواهد',()=>work(async()=>{pickerFolder=folder.id;pickerQuery=f.file_name;pickerOnly=false;await drawPicker();pick.scrollIntoView({block:'start',behavior:'auto'});}));
+    }
+    count.textContent='عرض '+Math.min(limit,matches.length)+' من '+matches.length+' ملف';more.hidden=matches.length<=limit;
+    if(!matches.length)meta(list,'لا توجد ملفات مطابقة للبحث.');
+   }
+   filter.oninput=()=>{limit=50;render();};render();
+  });
  }
  async function draw(){
   folders=await rows(db,FOLDERS,q=>q.eq('school_id',schoolId).eq('archived',false),'id,name,kind,drive_id,last_sync_at');
@@ -190,47 +221,58 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
   collections.replaceChildren();dom('h3',collections,'المجلدات المرتبطة ('+folders.length+')');
   if(!folders.length)meta(collections,'لا توجد مجلدات خارجية بعد.');
   for(const f of folders){const item=dom('article',collections);item.className='bridge-linked-row';dom('strong',item,f.name+' · '+(f.kind==='drive'?'Google Drive':'محلي'));const a=files.filter(x=>x.folder_id===f.id);if(!f.last_sync_at)meta(item,'الاستيراد لم يكتمل بعد؛ يمكنك استكماله من المجلد نفسه.');meta(item,a.length+' ملف · '+a.filter(x=>x.index_state==='read').length+' مقروء بالكامل · '+a.filter(x=>x.index_state==='partial').length+' قراءة جزئية · '+a.filter(x=>x.index_state==='unreadable').length+' غير مقروء');
+   browseFolder(item,f,a);
+   if(element&&a.length)button(item,'اختيار شواهد من هذا المجلد',()=>work(async()=>{pickerFolder=f.id;pickerQuery='';pickerOnly=false;await drawPicker();pick.scrollIntoView({block:'start',behavior:'auto'});}));
    if(f.kind==='drive')button(item,'تحديث من Drive',()=>work(async()=>{const token=await tokenForDrive(),listing=await listDrive(f.drive_id,token);await importFiles(f,listing.out.map(x=>({path:x.path,drive:x})),token,listing.skipped);await draw();}));
    else{const inp=field(item,'إعادة اختيار المجلد نفسه لتحديثه','file');inp.setAttribute('webkitdirectory','');inp.multiple=true;button(item,f.last_sync_at?'تحديث الملفات':'استكمال استيراد المجلد',()=>work(async()=>{const a=[...inp.files];if(!a.length)throw Error('اختر المجلد أولًا.');if(!confirm('هل اخترت المجلد الأصلي نفسه بالكامل؟ لا تحذف الشواهد المرتبطة سابقًا.'))return;await importFiles(f,a.map(x=>({path:x.webkitRelativePath.split('/').slice(1).join('/')||x.name,file:x})),null,0,!f.last_sync_at);await draw();}));}
-   button(item,'أرشفة المجلد',()=>work(async()=>{if(!confirm('إيقاف ترشيح محتويات المجلد؟ لا تحذف الملفات أو الشواهد المرتبطة سابقًا.'))return;check(await db.from(FOLDERS).update({archived:true}).eq('school_id',schoolId).eq('id',f.id));results.clear();selected.clear();await draw();})).className='secondary';
+   button(item,'أرشفة المجلد',()=>work(async()=>{if(!confirm('إيقاف ترشيح محتويات المجلد؟ لا تحذف الملفات أو الشواهد المرتبطة سابقًا.'))return;check(await db.from(FOLDERS).update({archived:true}).eq('school_id',schoolId).eq('id',f.id));results.clear();selected.clear();selectedSource.clear();await draw();})).className='secondary';
   }
   if(pick)await drawPicker();
  }
  async function drawPicker(){
   pick.replaceChildren();dom('h3',pick,'ترشيح شواهد للعنصر من جميع المجلدات');
   const rows=uniqueByHash(files),existing=check(await db.from('sd_evidence').select('external_content_sha256,title,file_name,file_path,file_size').eq('school_id',schoolId).eq('element_id',element.id))||[];
-  const attached=new Set(existing.map(x=>x.external_content_sha256).filter(Boolean));for(const h of attached)selected.delete(h);
+  const attached=new Set(existing.map(x=>x.external_content_sha256).filter(Boolean));for(const h of attached){selected.delete(h);selectedSource.delete(h);}
   const analyze=button(pick,'تحليل محتوى المجلدات',()=>work(async()=>{
    const ready=rows.filter(x=>x.index_state!=='unreadable'&&!attached.has(x.content_sha256));if(!ready.length)throw Error('لا توجد ملفات مقروءة غير مرتبطة.');
    let done=0;for(let i=0;i<ready.length;i+=15){status.textContent='التحليل الذكي: '+done+' / '+ready.length;const response=await db.functions.invoke('sd-external-match-v6816',{body:{school_id:schoolId,element_id:element.id,file_ids:ready.slice(i,i+15).map(x=>x.id)}});const data=check(response);if(!data?.success)throw Error(data?.error||'تعذر التحليل الذكي');for(const r of data.results||[])results.set(r.file_id,r);done+=Math.min(15,ready.length-i);}
    status.textContent='تم تحليل '+done+' ملف. راجع النتائج والأدلة قبل الربط.';await drawPicker();
   }));analyze.disabled=!rows.some(x=>x.index_state!=='unreadable'&&!attached.has(x.content_sha256));
-  let only=field(pick,'إظهار المرشحة فقط','checkbox');only.checked=true;let search=field(pick,'البحث في الملفات');search.placeholder='اسم الملف أو المجلد';
+  if(pickerFolder&&!folders.some(f=>f.id===pickerFolder))pickerFolder='';
+  const folderLabel=dom('label',pick,'المجلد');folderLabel.style.display='grid';const folderSelect=dom('select',folderLabel);
+  const allOption=dom('option',folderSelect,'جميع المجلدات');allOption.value='';
+  for(const f of folders){const option=dom('option',folderSelect,f.name);option.value=f.id;}
+  folderSelect.value=pickerFolder;
+  let only=field(pick,'إظهار المرشحة فقط','checkbox');only.checked=pickerOnly;let search=field(pick,'البحث في الملفات');search.placeholder='اسم الملف أو المجلد';search.value=pickerQuery;
+  meta(pick,'تظهر جميع الملفات المحفوظة افتراضيًا، حتى قبل التحليل. يمكنك حصر العرض في المرشحات أو اختيار المجلد للمراجعة اليدوية.');
   const list=dom('div',pick),count=meta(pick,'');const reviewLabel=dom('label',pick);const review=dom('input',reviewLabel);review.type='checkbox';reviewLabel.append(document.createTextNode(' راجعت محتوى الشواهد المحددة وتأكدت من ارتباطها بالمؤشر والمدرسة والفترة.'));reviewLabel.style.display='block';
   const link=button(pick,'ربط الشواهد المحددة (خاصة)',()=>work(async()=>{
    if(!selected.size||!review.checked)throw Error('حدد الشواهد وأكد مراجعتها.');
    let ok=0,failed=0;
-   for(const f of rows.filter(x=>selected.has(x.content_sha256)&&!attached.has(x.content_sha256))){
-    let uploaded=null;try{const blob=check(await db.storage.from(BUCKET).download(f.object_path));const actual=await digest(blob);if(actual!==f.content_sha256)throw Error('تغير الملف؛ أعد فهرسته');let duplicate=false;for(const old of existing.filter(x=>x.file_path&&Number(x.file_size)===Number(f.file_size))){try{const prior=check(await db.storage.from('sd-documents').download(old.file_path));if(await digest(prior)===actual){duplicate=true;break;}}catch{}}if(duplicate){selected.delete(f.content_sha256);failed++;continue;}uploaded=schoolId+'/'+crypto.randomUUID()+'.'+ext(f.file_name);check(await db.storage.from('sd-documents').upload(uploaded,blob,{contentType:f.mime_type,upsert:false}));
-     const r=results.get(f.id),folder=folders.find(x=>x.id===f.folder_id);const description=['المصدر: مجلد خارجي — '+folder.name,'مسار الملف: '+f.relative_path,r?.score!=null?'درجة ملاءمة داخلية تقديرية: '+r.score+'/100':null,r?.reason?'سبب الترشيح: '+r.reason:null,'تمت مراجعة الشاهد يدويًا قبل الربط.'].filter(Boolean).join('\n');
-     check(await db.from('sd_evidence').insert({school_id:schoolId,element_id:element.id,created_by:userId,title:f.file_name,description,is_published:false,url:null,file_path:uploaded,file_name:f.file_name,file_type:f.mime_type,file_size:f.file_size,external_content_sha256:f.content_sha256}));uploaded=null;selected.delete(f.content_sha256);ok++;
+   for(const h of [...selected]){
+    const f=files.find(x=>x.id===selectedSource.get(h)&&x.content_sha256===h)||rows.find(x=>x.content_sha256===h);if(!f||attached.has(h))continue;
+    let uploaded=null;try{const blob=check(await db.storage.from(BUCKET).download(f.object_path));const actual=await digest(blob);if(actual!==f.content_sha256)throw Error('تغير الملف؛ أعد فهرسته');let duplicate=false;for(const old of existing.filter(x=>x.file_path&&Number(x.file_size)===Number(f.file_size))){try{const prior=check(await db.storage.from('sd-documents').download(old.file_path));if(await digest(prior)===actual){duplicate=true;break;}}catch{}}if(duplicate){selected.delete(f.content_sha256);selectedSource.delete(f.content_sha256);failed++;continue;}uploaded=schoolId+'/'+crypto.randomUUID()+'.'+ext(f.file_name);check(await db.storage.from('sd-documents').upload(uploaded,blob,{contentType:f.mime_type,upsert:false}));
+     const r=results.get(f.id)||results.get(rows.find(x=>x.content_sha256===f.content_sha256)?.id),folder=folders.find(x=>x.id===f.folder_id);const description=['المصدر: مجلد خارجي — '+folder.name,'مسار الملف: '+f.relative_path,r?.score!=null?'درجة ملاءمة داخلية تقديرية: '+r.score+'/100':null,r?.reason?'سبب الترشيح: '+r.reason:null,'تمت مراجعة الشاهد يدويًا قبل الربط.'].filter(Boolean).join('\n');
+     check(await db.from('sd_evidence').insert({school_id:schoolId,element_id:element.id,created_by:userId,title:f.file_name,description,is_published:false,url:null,file_path:uploaded,file_name:f.file_name,file_type:f.mime_type,file_size:f.file_size,external_content_sha256:f.content_sha256}));uploaded=null;selected.delete(f.content_sha256);selectedSource.delete(f.content_sha256);ok++;
     }catch(e){failed++;if(uploaded)await db.storage.from('sd-documents').remove([uploaded]);}
    }
    status.textContent='تم ربط '+ok+' شاهد؛ '+failed+' لم يُربط (تكرار أو تعذر الحفظ). يمكن متابعة اختيار شواهد أخرى.';if(ok&&afterLink){try{await afterLink(ok);}catch{status.textContent+=' تعذر تحديث ملخص العنصر.';}}await drawPicker();
   }));
-  const render=()=>{list.replaceChildren();const q=search.value.trim().toLowerCase();const ranked=[...rows].sort((a,b)=>(results.get(b.id)?.score??-1)-(results.get(a.id)?.score??-1));
-   for(const f of ranked){const r=results.get(f.id);const folder=folders.find(x=>x.id===f.folder_id);if(only.checked&&!r?.recommended&&!attached.has(f.content_sha256))continue;if(q&&!(f.relative_path+' '+folder?.name).toLowerCase().includes(q))continue;
+  const render=()=>{list.replaceChildren();const q=search.value.trim().toLowerCase();const candidates=pickerFolder?uniqueByHash(files.filter(f=>f.folder_id===pickerFolder)):rows;
+   const resultFor=f=>results.get(f.id)||results.get(rows.find(x=>x.content_sha256===f.content_sha256)?.id);
+   const ranked=[...candidates].sort((a,b)=>(resultFor(b)?.score??-1)-(resultFor(a)?.score??-1));
+   for(const f of ranked){const r=resultFor(f);const folder=folders.find(x=>x.id===f.folder_id);if(only.checked&&!r?.recommended&&!attached.has(f.content_sha256))continue;if(q&&!(f.file_name+' '+f.relative_path+' '+folder?.name).toLowerCase().includes(q))continue;
     const row=dom('article',list);row.className='bridge-sourcecard';const lbl=dom('label',row);lbl.className='bridge-source-title';const c=dom('input',lbl);c.type='checkbox';c.checked=selected.has(f.content_sha256)||attached.has(f.content_sha256);c.disabled=attached.has(f.content_sha256);dom('strong',lbl,f.file_name);
-    c.onchange=()=>{if(c.checked){if(!r?.recommended&&!confirm('هذا الملف غير مرشح آليًا. هل راجعت محتواه يدويًا؟')){c.checked=false;return;}selected.add(f.content_sha256);}else selected.delete(f.content_sha256);review.checked=false;count.textContent='المحدد: '+selected.size;};
+    c.onchange=()=>{if(c.checked){if(!r?.recommended&&!confirm('هذا الملف غير مرشح آليًا. هل راجعت محتواه يدويًا؟')){c.checked=false;return;}selected.add(f.content_sha256);selectedSource.set(f.content_sha256,f.id);}else{selected.delete(f.content_sha256);selectedSource.delete(f.content_sha256);}review.checked=false;count.textContent='المحدد: '+selected.size;};
     meta(row,folder.name+' / '+f.relative_path+' · '+({read:'مقروء',partial:'قراءة جزئية',unreadable:'غير مقروء'}[f.index_state]));
     if(attached.has(f.content_sha256))meta(row,'مرتبط مسبقًا');
     if(existing.some(x=>x.file_name===f.file_name||x.title===f.file_name)&&!attached.has(f.content_sha256))meta(row,'يوجد عنوان مماثل في الشواهد السابقة؛ تحقق من عدم التكرار.');
     if(r?.score!=null){dom('p',row,r.score+'/100 — '+(r.recommended?'مرشّح للمراجعة':'غير مرشح'));if(r.reason)dom('p',row,r.reason);if(r.dimensions)meta(row,'المؤشر '+r.dimensions.indicator+'/30 · التفاصيل '+r.dimensions.details+'/30 · الأمثلة '+r.dimensions.examples+'/20 · الممارسة '+r.dimensions.practice+'/10 · الصلاحية '+r.dimensions.validity+'/10');if(r.locations?.length)meta(row,'مواضع الصلة: '+r.locations.join('، '));if(r.missing?.length)meta(row,'الاستكمال: '+r.missing.join('؛ '));}
     else meta(row,r?.reason||'لم يُحلل بعد — لا تُمنح درجة.');
-    button(row,'معاينة الملف',()=>work(async()=>{const signed=check(await db.storage.from(BUCKET).createSignedUrl(f.object_path,300));const preview=dom('dialog',document.body);button(preview,'إغلاق',()=>preview.close());const a=dom('a',preview,'فتح الملف الأصلي الخاص (الرابط صالح لخمس دقائق)');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener noreferrer';preview.addEventListener('close',()=>preview.remove(),{once:true});preview.showModal();}));
+    button(row,'معاينة الملف',()=>work(()=>previewFile(f)));
    }if(!list.children.length)meta(list,only.checked?'لا توجد ترشيحات بعد. اضغط تحليل المحتوى أو اعرض جميع الملفات للمراجعة اليدوية.':'لا توجد ملفات مطابقة.');count.textContent='المحدد: '+selected.size+' · '+rows.length+' ملف بعد إزالة تكرار البصمة';
   };
-  only.onchange=render;search.oninput=render;render();
+  folderSelect.onchange=()=>{pickerFolder=folderSelect.value;render();};only.onchange=()=>{pickerOnly=only.checked;render();};search.oninput=()=>{pickerQuery=search.value;render();};render();
  }
  await work(draw);
 }
