@@ -1,7 +1,7 @@
 name: V71 folder review verification
 on:
   push:
-    branches: ['fix/v71-evidence-folder-review-20270101']
+    branches: ['fix/v71-evidence-folder-review-20270101', 'fix/drive-completion-20270101']
   pull_request:
     branches: ['v71-production-evidence-activation-20270101']
 permissions:
