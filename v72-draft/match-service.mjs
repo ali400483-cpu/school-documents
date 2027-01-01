@@ -7,6 +7,6 @@ export async function runMatch({payload,element,options,model}){
  if(typeof model!=='function')throw Error('محرك الترشيح غير متاح.');
  // Model receives only the sanitized official criterion plus verified aggregate features.
  const response=await model({system:MATCH_PROMPT,input});
- validateMatchResult(input,response);
- return response;
+ const validated=validateMatchResult(input,response);
+ return {version:MATCH_VERSION,results:validated.map(r=>({source_type:r.sourceType,kind:r.state==='supporting_review'?'supporting':'unsuitable',reason:r.reason,feature_keys:r.features.map(f=>f.key),missing:r.missing}))};
 }

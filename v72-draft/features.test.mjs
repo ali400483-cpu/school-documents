@@ -39,3 +39,5 @@ test('service invokes model with sanitized content and rejects invalid output',a
  assert.equal(r.results[0].kind,'supporting');
  await assert.rejects(runMatch({payload:make(),element,options,model:async()=>({version:MATCH_VERSION,results:[]})}));
 });
+
+test('model output is returned sanitized, not raw',async()=>{const r=output();r.results[0].reason='راجع test@example.com';const returned=await runMatch({payload:make(),element,options,model:async()=>r});assert.ok(!JSON.stringify(returned).includes('test@example.com'));});
