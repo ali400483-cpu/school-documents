@@ -589,7 +589,7 @@ function sdRestoreEvidence(root,target){
  (action||row).scrollIntoView({block:'center',behavior:'auto'});
 }
 function sdExternalFoldersEnabled(){return Boolean(user&&!user.is_anonymous&&editable&&!publicView&&school?.id);}
-async function sdOpenExternalEvidence(e,schoolId){if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.4');await mod.openExternalEvidence({db,schoolId,userId:user.id,element:e,goBack:e?sdSourceBackLabel(e,schoolId):'إغلاق',afterLink:e?async n=>sdRefreshEvidence(e,schoolId,'تم ربط '+n+' شاهد من المجلدات الخارجية؛ يمكنك إضافة المزيد.'):null,afterClose:e?()=>sdActiveEvidenceHub(e,schoolId)?.refreshExternal?.():null});}catch(err){$('status').textContent='تعذر فتح المجلدات الخارجية: '+(err?.message||String(err));throw err;}}
+async function sdOpenExternalEvidence(e,schoolId){if(!sdExternalFoldersEnabled()||!user||!editable||publicView||school?.id!==schoolId)return;try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.7');await mod.openExternalEvidence({db,schoolId,userId:user.id,element:e,goBack:e?sdSourceBackLabel(e,schoolId):'إغلاق',afterLink:e?async n=>sdRefreshEvidence(e,schoolId,'تم ربط '+n+' شاهد من المجلدات الخارجية؛ يمكنك إضافة المزيد.'):null,afterClose:e?()=>sdActiveEvidenceHub(e,schoolId)?.refreshExternal?.():null});}catch(err){$('status').textContent='تعذر فتح المجلدات الخارجية: '+(err?.message||String(err));throw err;}}
 function sdAllSourcesDialog(e,bridge,schoolId,standard,place='detail'){
  if(!user||!editable||publicView||school?.id!==schoolId)return;
  const active=sdActiveEvidenceHub(e,schoolId);if(active)return;
@@ -635,10 +635,10 @@ function sdAllSourcesDialog(e,bridge,schoolId,standard,place='detail'){
  async function refreshExternal(analyze=false){
   if(!externalEntry||externalLoading||!d.open)return;const seq=++externalSequence;externalLoading=true;externalEntry.button.disabled=true;
   if(analyze)externalText.textContent='جارٍ تحليل محتوى المجلدات — حتى 20 ملفًا في الدفعة.';
-  try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.4');const result=await mod.analyzeExternalSource({db,schoolId,element:e,analyze,onProgress:(done,total)=>{if(d.open&&seq===externalSequence)externalText.textContent='المجلدات: تم تحليل '+done+' / '+total;}});if(!d.open||seq!==externalSequence)return;
+  try{const mod=await import('./external-evidence-v6816.mjs?v=68.16.7');const result=await mod.analyzeExternalSource({db,schoolId,element:e,analyze,onProgress:(done,total)=>{if(d.open&&seq===externalSequence)externalText.textContent='المجلدات: تم تحليل '+done+' / '+total;}});if(!d.open||seq!==externalSequence)return;
    badge(externalEntry,result.recommended?result.recommended+' شاهد مرشح من المحتوى':result.supporting?result.supporting+' شاهد مساند يحتاج استكمالًا':'',result.recommended?'bridge-suggestion':'bridge-pill');
    externalEntry.description.textContent='ملفات مفهرسة: '+result.files+' · تم تحليل '+result.analyzed+' · '+result.recommended+' مرشح · '+result.supporting+' مساند'+(result.remaining?' · متبقي '+result.remaining+' للتحليل':'')+'.';
-   externalText.textContent=result.remaining?'المجلدات: بقي '+result.remaining+' ملف؛ اضغط استكمال التحليل.':'المجلدات: اكتمل تحليل الملفات المقروءة المتاحة.';
+   externalText.textContent=result.error?'المجلدات: تعذرت دفعة؛ احتُفظ بالنتائج المكتملة. '+result.error:result.remaining?'المجلدات: بقي '+result.remaining+' ملف؛ اضغط استكمال التحليل.':'المجلدات: اكتمل تحليل الملفات المقروءة المتاحة.';
    aiButton.textContent=result.remaining?'استكمال تحليل جميع المصادر':'تحديث نتائج المصادر المرتبطة';
   }catch(err){if(d.open)externalText.textContent='تعذر تحليل المجلدات الآن؛ باقي المصادر مستقلة ويمكن مراجعتها.';}finally{externalLoading=false;if(d.open){sync();externalEntry.button.disabled=opening||refreshing;}}
  }
