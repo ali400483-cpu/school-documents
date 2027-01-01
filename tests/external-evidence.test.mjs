@@ -6,7 +6,7 @@ const code=fs.readFileSync(new URL('../supabase/functions/sd-external-match-v681
 const {profile,scoreResult}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const e={title:'تدعم المدرسة حصول المعلمين على الرخصة المهنية',details:'توفير مواد تدريبية للرخصة المهنية للمعلمين وتخصيص وقت ودورات تدريبية ونتائج متابعة'};
 const good={id:'b',index_state:'read',pages:[{label:'صفحة 2',text:'تم تنفيذ دورة تدريبية للرخصة المهنية للمعلمين. مواد تدريبية للرخصة المهنية، تخصيص وقت، متابعة نتائج وتوقيع المشاركين.'}]};
-const model={dimensions:{indicator:30,details:30,examples:20,practice:10,validity:10},reason:'صلة الرخصة المهنية وتدريب المعلمين',locations:[1],missing:[]};
+const model={kind:'direct',dimensions:{indicator:30,details:30,examples:20,practice:10,validity:10},reason:'صلة الرخصة المهنية وتدريب المعلمين',locations:[1],missing:[]};
 test('Drive URL allowlist',()=>{assert.equal(driveFolderId('https://drive.google.com/drive/folders/abcde1234567890?usp=sharing'),'abcde1234567890');assert.equal(driveFolderId('https://drive.google.com.evil.example/drive/folders/abcde1234567890'),null);assert.equal(driveFolderId('https://drive.google.com/drive/folders/a'),null);assert.equal(driveFolderId('http://drive.google.com/drive/folders/abcde1234567890'),null);});
 test('deduplicate across folders by actual file hash',()=>assert.equal(uniqueByHash([{content_sha256:'a'},{content_sha256:'b'},{content_sha256:'a'}]).length,2));
 test('reject unrelated document content despite topic of indicator',()=>assert.ok(profile(e,{...good,pages:[{label:'صفحة 1',text:'تم تنفيذ تدريب الطلاب لاختبارات نافس وتحليل نتائج الطلاب'}]},1).rejected));
@@ -75,4 +75,17 @@ test('reject stale deployment and incomplete or cross-batch responses',async()=>
  for(const wrong of [ids=>({...response(ids),version:'old'}),ids=>({...response(ids),results:response(ids).results.slice(1)}),ids=>({...response(ids),results:response(ids).results.map((r,i)=>i===0?{...r,file_id:'other-school'}:r)})]){
   const r=await analyzeEvidenceBatches(batchRows,async ids=>wrong(ids));assert.equal(r.done,0);assert.equal(r.results.size,0);assert.ok(r.error);
  }
+});
+
+test('deployed supporting-evidence classification is preserved distinctly from direct proof',()=>{
+ const f={...good,pages:[{label:'النص',text:'الرخصة المهنية للمعلمين: توفير مواد تدريبية للرخصة المهنية للمعلمين وتخصيص وقت ودورات تدريبية ونتائج متابعة.'}]};
+ const p=profile(e,f,1);assert.ok(p.referenceSupport);
+ const r=scoreResult(f,p,{...model,kind:'supporting',dimensions:{indicator:23,details:25,examples:16,practice:10,validity:5}});
+ assert.equal(r.supporting,true);assert.equal(r.recommended,false);assert.equal(r.dimensions.practice,0);
+ assert.equal(scoreResult(f,p,{...model,kind:'unsuitable'}).recommended,false);
+});
+test('re-indexing invalidates cached assessments in the deployed handler',()=>{
+ const handler=fs.readFileSync(new URL('../supabase/functions/sd-external-match-v6816/index.ts',import.meta.url),'utf8');
+ assert.ok(handler.includes('saved.result?.indexed_at===f.indexed_at'));
+ assert.ok(handler.includes('result:{...r,indexed_at:f.indexed_at}'));
 });
