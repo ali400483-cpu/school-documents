@@ -7,18 +7,48 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  protected-external-evidence:
+    uses: ./.github/workflows/external-evidence-test.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-preview-assets:
+    uses: ./.github/workflows/cloudflare-preview-config.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-live-evidence:
+    uses: ./.github/workflows/live-evidence-v70-test.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  protected-staging-contract:
+    uses: ./.github/workflows/v707-staging-baseline.yml
+    with:
+      candidate_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+  synthetic-auth-regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Syntax and unit checks
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Validate protected authentication contract
         run: |
-          node --check external-evidence-v6816.mjs
-          node --test tests/external-evidence.test.mjs
-      - name: Install pinned Chromium test tools
+          node scripts/protected-auth-contract.mjs
+          node --test tests/protected-auth-contract.test.mjs tests/auth-release-gate.test.mjs
+      - name: Install pinned browser test dependency
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: V71 browser regression suite with synthetic school data
-        run: node tests/external-evidence-browser.test.mjs
+      - name: Test real page with offline synthetic authentication
+        run: node --test tests/auth-regression-browser.test.mjs
+  release-fingerprint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Show exact fingerprint for future authorized preview verification
+        run: |
+          node scripts/auth-release-gate.mjs --fingerprint
+          echo 'This workflow is regression verification only. The existing real-auth-release-gate remains mandatory before a production release.'
