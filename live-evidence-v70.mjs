@@ -154,15 +154,20 @@ export function renderReportBody(doc,parent,report) {
 const css = `.v70-report{direction:rtl;text-align:right;color:inherit;padding:12px;background:#f4f8f6;border:1px solid #bed5cb;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.v70-report h3,.v70-report h4{margin:16px 0 7px;color:#185849}.v70-report p{margin:6px 0;line-height:1.7}.v70-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:10px 0}.v70-facts div{min-width:0;background:white;border:1px solid #dce8e1;border-radius:8px;padding:10px}.v70-facts dt{font-size:.85em;color:#47645a}.v70-facts dd{font-weight:700;margin:5px 0 0}.v70-status{font-weight:700}.v70-warning{background:#fff4dc;color:#76511b;padding:8px;border-radius:6px}.v70-note{color:#53675e;font-size:.9em}.v70-report a{color:#145f4c;text-decoration:underline}.v70-report summary{cursor:pointer;font-weight:700;color:#145f4c}.v70-report button{margin-top:10px}`;
 
 
-function renderOfficialReference(doc,parent,reference){
-  const area=el(doc,parent,'section',null,'v70-official-reference');
-  el(doc,area,'h4','المرجع الرسمي — وزارة التعليم');
+function renderOfficialReference(doc,parent,reference,{compact=false}={}){
+  const area=el(doc,parent,'section',null,'v70-official-reference'+(compact?' v70-regulatory-additional':''));
+  el(doc,area,'h4','مرجع تنظيمي إضافي — وزارة التعليم');
   const a=el(doc,area,'a',reference.title);a.href=reference.url;a.target='_blank';a.rel='noopener noreferrer';
-  el(doc,area,'p','تاريخ القرار: '+reference.decisionDate+' · رابط الوثيقة المنشورة (PDF)','v70-note');
+  el(doc,area,'p','تاريخ القرار: '+reference.decisionDate+' · وثيقة مرجعية (PDF)، لا تُعد شاهدًا على التنفيذ.','v70-note');
+}
+function practicalReferenceSummary(sample,{archived=false}={}){
+  if(!sample)return archived?'لا يتوفر نموذج ممارسة موثّق محفوظ في هذه النسخة.':'لا يتوفر نموذج ممارسة موثّق في بيانات المصدر الحالية.';
+  if(sample.origin==='teacher_account')return 'نموذج إقرار مكتمل أُرسل مباشرة من حساب المعلم في تمكين. التفاصيل في الملحق مجهّل الهوية.';
+  return 'نموذج إقرار مكتمل من سجل تمكين الموثّق. التفاصيل في الملحق مجهّل الهوية.';
 }
 function renderPracticeAnnex(doc,parent,sample,{archived=false}={}){
   const annex=el(doc,parent,'section',null,'v70-practice-annex');
-  el(doc,annex,'p','تمكين معلم | إثبات الممارسة','v70-exec-school');
+  el(doc,annex,'p','المرجع العملي — تمكين معلم','v70-exec-school');
   el(doc,annex,'h3','إقرار الاطلاع والتقييم الذاتي — نموذج مكتمل','v70-title');
   el(doc,annex,'p',archived?'مستخرج من سجل مكتمل محفوظ ضمن بيانات الاعتماد.':'مستخرج من سجل مكتمل فعلي في مصدر التقرير.','v70-exec-subtitle');
   if(sample.origin==='teacher_account')el(doc,annex,'p','شاهد مقدم مباشرة من حساب معلم مكتمل، دون كشف هويته.','v70-note');
@@ -205,13 +210,18 @@ export function renderAchievementReport(doc,parent,report,{archived=false}={}){
   if(report.ethics)el(doc,parent,'p','نسبة استكمال الإقرارات لا تمثل نسبة تحقق المؤشر ولا تقييم الخطة التشغيلية.','v70-exec-definition');
   for(const issue of metrics.issues)el(doc,parent,'p',issue,'v70-warning');
   if(followup){el(doc,parent,'h4','الإنجاز في المتابعة الإدارية');addFacts(doc,parent,followup.rows,'v70-exec-metrics');for(const issue of followup.issues)el(doc,parent,'p',issue,'v70-warning');}
+  const practice=archived?report.snapshotPractice:report.practiceSample;
+  if(report.ethics){
+    const practical=el(doc,parent,'section',null,'v70-practical-source');
+    el(doc,practical,'h4','المرجع العملي — تمكين معلم');
+    el(doc,practical,'p',practicalReferenceSummary(practice,{archived}));
+  }
   const provenance=el(doc,parent,'footer',null,'v70-exec-source');
   el(doc,provenance,'p',archived?'المصدر: تمكين معلم — بيانات محفوظة وقت الاعتماد':'المصدر: تمكين معلم');
   if(!archived&&report.sourceUrl){const a=el(doc,provenance,'a','فتح التقرير الأصلي في تمكين');a.href=report.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';if(report.sourceLinkVerifiedAt)el(doc,provenance,'p','تم التحقق من الرابط: '+formatTimestamp(report.sourceLinkVerifiedAt),'v70-note');}
   const reference=archived?report.snapshotOfficialReference:report.officialReference;
-  if(reference)renderOfficialReference(doc,parent,reference);
-  const practice=archived?report.snapshotPractice:report.practiceSample;
-  if(practice)renderPracticeAnnex(doc,parent,practice,{archived});
+  const annex=practice?renderPracticeAnnex(doc,parent,practice,{archived}):null;
+  if(reference)renderOfficialReference(doc,annex||parent,reference,{compact:true});
   return parent;
 }
 const executiveCss=`
@@ -231,6 +241,8 @@ const executiveCss=`
 .v70-exec-fill{height:100%;background:#19604f;border-radius:10px}
 .v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v70-exec-metrics div{text-align:center;padding:12px 8px;border-radius:4px}.v70-exec-metrics dd{font-size:25px;color:#185849;line-height:1.3}
 .v70-exec-definition{font-size:12px;color:#52665d;border-inline-start:3px solid #b9cec3;padding-inline-start:8px}
+.v70-practical-source{margin:10px 0 6px;padding:7px 10px;background:#eef5f0;border:1px solid #b9cec3;border-radius:4px;break-inside:avoid}.v70-practical-source h4{margin:0 0 3px}.v70-practical-source p{margin:0;font-size:13px}
+.v70-regulatory-additional{background:transparent!important;border-color:#dce8e1!important;margin-top:10px!important;padding:6px 9px!important;font-size:12px;color:#52665d}.v70-regulatory-additional h4{font-size:12px!important;margin:0 0 3px!important}
 .v70-official-reference{margin-top:14px;border:1px solid #dce8e1;border-radius:8px;padding:10px;break-inside:avoid}.v70-official-reference h4{margin-top:0}.v70-practice-annex{margin-top:24px;border-top:3px solid #19604f;padding-top:14px}.v70-practice-annex .v70-title{font-size:20px}.v70-practice-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-practice-facts dd{color:#185849;font-size:18px}.v70-exec-metrics dt{font-size:13px}.v70-exec-source{margin-top:20px!important;border-top:1px solid #dce8e1;padding-top:10px;color:#52665d;font-size:12px}
 @media screen and (max-width:480px){.v70-exec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-exec-meta{grid-template-columns:1fr}.v70-exec-head{padding:12px}.v70-exec-head .v70-title{font-size:20px}}
 @media print{.v70-executive .v70-practice-annex{break-before:page;border-top:4pt solid #19604f;margin:0;padding-top:12pt}.v70-executive .v70-practice-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.v70-executive .v70-practice-facts dd{font-size:15pt}.v70-executive .v70-exec-head{padding:9pt 12pt 8pt;break-inside:avoid}.v70-executive .v70-title{font-size:17pt;border:0}.v70-executive .v70-exec-school{font-size:14pt}.v70-executive .v70-exec-platform,.v70-exec-status,.v70-exec-version{font-size:9pt}.v70-exec-meta{font-size:9.5pt;break-inside:avoid}.v70-exec-hero{padding:9pt;break-inside:avoid}.v70-exec-value{font-size:31pt}.v70-exec-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.v70-exec-metrics dt{font-size:10pt}.v70-exec-metrics dd{font-size:18pt}.v70-exec-metrics div{padding:8pt 5pt}.v70-exec-definition,.v70-exec-source{font-size:9pt;break-inside:avoid}.v70-executive{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
@@ -332,14 +344,15 @@ export async function generateApprovedEvidencePdf(report,doc=document){
   if(report.snapshotTeacherForwardedCount!=null)text(p,'المعلمون الذين أرسلوا شاهد الممارسة مباشرة: '+report.snapshotTeacherForwardedCount,{size:24,color:muted});
   for(const issue of m.issues)text(p,issue,{size:25,color:'#76511b'});
   if(report.snapshotAdmin){text(p,'الإنجاز في المتابعة الإدارية',{size:30,bold:true});facts(p,report.snapshotAdmin.rows);for(const issue of report.snapshotAdmin.issues)text(p,issue,{size:25,color:'#76511b'});}
-  if(report.ethics)text(p,'نسبة استكمال الإقرارات لا تمثل نسبة تحقق المؤشر ولا تقييم الخطة التشغيلية.',{size:23,color:muted});
+  if(report.ethics){text(p,'نسبة استكمال الإقرارات لا تمثل نسبة تحقق المؤشر ولا تقييم الخطة التشغيلية.',{size:23,color:muted});text(p,'المرجع العملي — تمكين معلم',{size:26,bold:true,color:green});text(p,practicalReferenceSummary(report.snapshotPractice,{archived:true}),{size:23,color:muted});}
   line(p);text(p,'المصدر: تمكين معلم — بيانات محفوظة وقت الاعتماد',{size:23,color:muted});
-  if(report.snapshotOfficialReference){const top=p.y;text(p,'فتح المدونة الرسمية لوزارة التعليم (PDF) — '+report.snapshotOfficialReference.decisionDate,{size:23,color:green});p.linkRect=[M/W*595.28,(H-p.y)/H*841.89,(W-M)/W*595.28,(H-top)/H*841.89];}
+  const regulatoryLink=page=>{const top=page.y;text(page,'مرجع تنظيمي إضافي — مدونة وزارة التعليم (PDF) — '+report.snapshotOfficialReference.decisionDate+' · لا يُعد شاهدًا على التنفيذ.',{size:23,color:muted});page.linkRect=[M/W*595.28,(H-page.y)/H*841.89,(W-M)/W*595.28,(H-top)/H*841.89];};
+  if(report.snapshotOfficialReference&&!report.snapshotPractice)regulatoryLink(p);
   await save(p);
   if(report.snapshotPractice){const a=make(),v=report.snapshotPractice;header(a,'شاهد الممارسة الفعلية');text(a,'نموذج من سجل إقرار مكتمل محفوظ وقت الاعتماد',{size:30,bold:true,color:green});
     if(v.origin==='teacher_account')text(a,'شاهد مقدم مباشرة من حساب معلم مكتمل مطموس الهوية.',{size:26,color:green});
     facts(a,[['مجالات الاطلاع',v.readDomains+' / 8'],['بنود التقييم الذاتي',v.answeredItems+' / 64'],['الإقرار','تم الإقرار'],['الإرسال','تم الإرسال']],2);
-    text(a,'مستخرج مجهّل الهوية؛ لا يعرض اسم المعلم أو درجاته أو ملاحظاته، ولا يمثل توقيعًا إلكترونيًا مستقلًا.',{size:27,color:muted});await save(a);}
+    text(a,'مستخرج مجهّل الهوية؛ لا يعرض اسم المعلم أو درجاته أو ملاحظاته، ولا يمثل توقيعًا إلكترونيًا مستقلًا.',{size:27,color:muted});if(report.snapshotOfficialReference)regulatoryLink(a);await save(a);}
   return buildRasterPdf(pages);
 }
 

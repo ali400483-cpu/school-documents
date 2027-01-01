@@ -195,17 +195,21 @@ test('V70.5 archived report never substitutes live practice for missing historic
  const old=executiveFixture();renderAchievementReport(old.doc,old.root,approved,{archived:true});assert.match(allText(old.root),/محفوظ ضمن بيانات الاعتماد/);
 });
 
-test('V70.5 ministry reference is distinct from source route and only added to archived print when stored',()=>{
+test('ministry document is supplementary, never a substitute for the practical Tamkeen reference; historical link only when saved',()=>{
  const current=buildLiveEvidenceReport(input);
  assert.equal(current.sourceUrl,null);
  assert.equal(new URL(current.officialReference.url).hostname,'www.moe.gov.sa');
  const {doc,root}=executiveFixture();renderAchievementReport(doc,root,current);
- assert.match(allText(root),/المرجع الرسمي/);
+ const currentText=allText(root);
+ assert.match(currentText,/المرجع العملي — تمكين معلم/);assert.match(currentText,/لا يتوفر نموذج ممارسة موثّق/);
+ assert.match(currentText,/مرجع تنظيمي إضافي — وزارة التعليم/);assert.match(currentText,/لا تُعد شاهدًا على التنفيذ/);
+ assert.ok(currentText.indexOf('المرجع العملي')<currentText.indexOf('مرجع تنظيمي إضافي'));
  const old=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report}}});
- const a=executiveFixture();renderAchievementReport(a.doc,a.root,old,{archived:true});assert.doesNotMatch(allText(a.root),/المرجع الرسمي/);
+ const a=executiveFixture();renderAchievementReport(a.doc,a.root,old,{archived:true});assert.doesNotMatch(allText(a.root),/مرجع تنظيمي إضافي/);
+ assert.match(allText(a.root),/لا يتوفر نموذج ممارسة موثّق محفوظ في هذه النسخة/);
  const ref={url:current.officialReference.url,decision_date:current.officialReference.decisionDate};
  const saved=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report,official_charter_reference:ref}}});
- const b=executiveFixture();renderAchievementReport(b.doc,b.root,saved,{archived:true});assert.match(allText(b.root),/المرجع الرسمي/);
+ const b=executiveFixture();renderAchievementReport(b.doc,b.root,saved,{archived:true});assert.match(allText(b.root),/مرجع تنظيمي إضافي/);
  const unsafe=buildLiveEvidenceReport({...input,link:{status:'approved',approved_snapshot:{...source.report,official_charter_reference:{...ref,url:'https://example.invalid/'}}}});
  assert.equal(unsafe.snapshotOfficialReference,null);
 });
@@ -239,9 +243,15 @@ test('V70.7 direct teacher proof is explicit, bounded, private and frozen at app
  assert.equal(report.practiceSample.origin,'teacher_account');assert.doesNotMatch(JSON.stringify(report),/PRIVATE_ID|PRIVATE_NOTE/);
  const a=executiveFixture(),b=executiveFixture();renderAchievementReport(a.doc,a.root,report);renderAchievementReport(b.doc,b.root,report,{archived:true});
  assert.match(allText(a.root),/المعلمون الذين أرسلوا شاهد الممارسة مباشرة: 3/);assert.match(allText(b.root),/المعلمون الذين أرسلوا شاهد الممارسة مباشرة: 1/);
+ assert.match(allText(a.root),/نموذج إقرار مكتمل أُرسل مباشرة من حساب المعلم في تمكين/);
+ assert.match(allText(b.root),/نموذج إقرار مكتمل أُرسل مباشرة من حساب المعلم في تمكين/);
+ const proof=a.root.children.find(x=>x.className==='v70-practice-annex');
+ assert.ok(proof.children.find(x=>x.className==='v70-official-reference v70-regulatory-additional'),'supplementary reference follows actual practical annex');
+ assert.ok(!a.root.children.find(x=>x.className==='v70-official-reference v70-regulatory-additional'));
  for(const raw of [{...live,scope:'teacher'},{...live,teacher_forwarded_count:100},{...live,teacher_forwarded_count:2.5},{...live,teacher_forwarded_count:undefined}]){
   const x=buildLiveEvidenceReport({...input,source:{...source,report:raw}});
   assert.equal(x.teacherForwardedCount,null);assert.notEqual(x.practiceSample?.origin,'teacher_account');
+  const unverified=executiveFixture();renderAchievementReport(unverified.doc,unverified.root,x);assert.doesNotMatch(allText(unverified.root),/نموذج إقرار مكتمل أُرسل مباشرة من حساب المعلم/);
  }
 });
 

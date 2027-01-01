@@ -35,8 +35,8 @@ test('report renders on desktop and mobile, opens print preview with live and ar
   if(label==='تقرير الإنجاز / حفظ PDF') {assert.match(text,/قراءة حية مستقلة/);assert.match(text,/آخر قراءة من المصدر/);}
   else {assert.match(text,/حالة النسخة: معتمدة ومحفوظة/);assert.doesNotMatch(text,/آخر قراءة من المصدر/);}
   await p.setViewportSize({width:375,height:800});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no executive mobile horizontal scroll');
-  if(label==='تقرير الإنجاز / حفظ PDF'){assert.equal(await p.locator('.v70-practice-annex').count(),1);assert.match(text,/نموذج مكتمل/);assert.match(text,/64 \/ 64/);assert.doesNotMatch(text,/PRIVATE_FIXTURE_ID/);}
-  else assert.equal(await p.locator('.v70-practice-annex').count(),0);
+  if(label==='تقرير الإنجاز / حفظ PDF'){assert.equal(await p.locator('.v70-practice-annex').count(),1);assert.match(text,/نموذج مكتمل/);assert.match(text,/64 \/ 64/);assert.doesNotMatch(text,/PRIVATE_FIXTURE_ID/);assert.match(text,/نموذج إقرار مكتمل أُرسل مباشرة من حساب المعلم في تمكين/);assert.equal(await p.locator('.v70-practice-annex .v70-regulatory-additional').count(),1);}
+  else {assert.equal(await p.locator('.v70-practice-annex').count(),0);assert.match(text,/لا يتوفر نموذج ممارسة موثّق محفوظ في هذه النسخة/);assert.equal(await p.locator('.v70-regulatory-additional').count(),0);}
   await p.emulateMedia({media:'print'});const pdf=await p.pdf({preferCSSPageSize:true,printBackground:true});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
   const pageCount=(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;
   assert.equal(pageCount,label==='تقرير الإنجاز / حفظ PDF'?2:1,'one main A4 page and a separate annex only when supplied');
