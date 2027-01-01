@@ -163,8 +163,8 @@ test('official layout labels live and frozen versions and preserves provenance w
  assert.match(a,/تم التحقق من الرابط/);assert.match(a,/لا تمثل نسبة تحقق المؤشر ولا تقييم الخطة التشغيلية/);
  assert.match(b,/حالة النسخة: معتمدة ومحفوظة/);assert.match(b,/تاريخ الاعتماد/);
  assert.doesNotMatch(b,/آخر قراءة من المصدر|قراءة حية مستقلة|تم التحقق من الرابط|42\.22%/);
- const liveSource=live.root.children.find(x=>x.tag==='footer');assert.equal(liveSource.children.find(x=>x.tag==='a').href,url);
- const savedSource=saved.root.children.find(x=>x.tag==='footer');assert.equal(savedSource.children.some(x=>x.tag==='a'),false);
+ const liveSource=live.root.children.find(x=>x.className==='v70-practical-source');assert.equal(liveSource.children.find(x=>x.tag==='a').href,url);
+ const savedSource=saved.root.children.find(x=>x.className==='v70-practical-source');assert.equal(savedSource.children.some(x=>x.tag==='a'),false);
  assert.equal(report.metrics.completed,19);assert.equal(report.snapshot.completed,10);
 });
 test('V70.4 incomplete or inconsistent source data is never replaced by a made-up progress bar',()=>{
@@ -253,5 +253,36 @@ test('V70.7 direct teacher proof is explicit, bounded, private and frozen at app
   assert.equal(x.teacherForwardedCount,null);assert.notEqual(x.practiceSample?.origin,'teacher_account');
   const unverified=executiveFixture();renderAchievementReport(unverified.doc,unverified.root,x);assert.doesNotMatch(allText(unverified.root),/نموذج إقرار مكتمل أُرسل مباشرة من حساب المعلم/);
  }
+});
+
+test('practical link uses only verified service route, identifies teacher proof only when attested and never borrows the live URL for an archive',()=>{
+ const route='https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics';
+ const link={report_url:route,report_link_verified_at:'2026-12-31T05:00:00Z'};
+ const raw={...source.report,teacher_forwarded_count:2,practice_sample:{...practiceSample,origin:'teacher_account'}};
+ const render=(r,archived=false)=>{const f=executiveFixture();renderAchievementReport(f.doc,f.root,r,{archived});return f.root.children.find(x=>x.className==='v70-practical-source');};
+ const current=buildLiveEvidenceReport({...input,source:{...source,...link,report:raw},link:{status:'approved',approved_snapshot:raw}});
+ const a=render(current).children.find(x=>x.tag==='a');assert.equal(a.href,route);assert.equal(a.target,'_blank');assert.equal(a.rel,'noopener noreferrer');assert.match(a.textContent,/عرض نموذج الممارسة الفعلية/);
+ assert.match(allText(render(current)),/ليس رابطًا لسجل معلم بعينه/);
+ assert.ok(!render(current,true).children.some(x=>x.tag==='a'));
+ const stored=buildLiveEvidenceReport({...input,source:{...source,report:raw},link:{status:'approved',approved_snapshot:{...raw,...link}}});
+ assert.equal(render(stored,true).children.find(x=>x.tag==='a').href,route);
+ assert.match(allText(render(stored,true)),/لا يغيّر نسخة الاعتماد المحفوظة/);
+ assert.ok(!render(stored).children.some(x=>x.tag==='a'));
+ for(const invalid of [{report_url:route},{...link,report_url:route+'&token=bad'},{...link,report_link_verified_at:'invalid'}]){
+   const r=buildLiveEvidenceReport({...input,source:{...source,...invalid,report:raw},link:{status:'approved',approved_snapshot:{...raw,...invalid}}});
+   assert.ok(!render(r).children.some(x=>x.tag==='a'));assert.ok(!render(r,true).children.some(x=>x.tag==='a'));
+ }
+ const noProof=buildLiveEvidenceReport({...input,source:{...source,...link,report:source.report}});
+ assert.match(render(noProof).children.find(x=>x.tag==='a').textContent,/فتح خدمة السلوك الوظيفي/);
+});
+
+test('archived PDF only creates a Tamkeen annotation for the verified saved service URL',async()=>{
+ const route='https://ibn-roshd.tamkeen-schools.com/?school=ibn-roshd-jazan&open=ethics';
+ const page={jpeg:Uint8Array.of(255,216,255,217),width:1240,height:1754,linkRect:[10,10,50,40]};
+ const sourceLink={url:route,verifiedAt:'2026-12-31T05:00:00Z',rect:[20,60,90,80]};
+ const valid=new TextDecoder().decode(await buildRasterPdf([{...page,sourceLink}]).arrayBuffer());
+ assert.ok(valid.includes(route));assert.ok(valid.includes('www.moe.gov.sa'));
+ const invalid=new TextDecoder().decode(await buildRasterPdf([{...page,sourceLink:{...sourceLink,url:route+'&token=forbidden'}}]).arrayBuffer());
+ assert.doesNotMatch(invalid,/token=forbidden|ibn-roshd\.tamkeen-schools\.com/);assert.ok(invalid.includes('www.moe.gov.sa'));
 });
 
