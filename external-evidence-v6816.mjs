@@ -9,7 +9,7 @@ export function uniqueByHash(rows){
  for(const row of rows){const old=best.get(row.content_sha256);if(!old||(rank[row.index_state]||0)>(rank[old.index_state]||0))best.set(row.content_sha256,row);}
  return [...best.values()];
 }
-export const MATCH_ENGINE_VERSION='V68.16-content-features-2';
+export const MATCH_ENGINE_VERSION='V68.16-content-features-3';
 // Return completed batches even if a later request fails; never count a
 // malformed/mismatched response or present it as a successful analysis.
 export async function analyzeEvidenceBatches(ready,invoke,onBatch=()=>{}){
@@ -231,27 +231,27 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
    await drawPicker();
    status.textContent=run.error?'تم تحليل '+run.done+' / '+run.total+' ملف. لم تكتمل بقية الملفات: '+run.error+' — أعد التحليل للاستكمال.':'تم تحليل '+run.done+' ملف. راجع النتائج والأدلة قبل الربط.';
   }));analyze.disabled=!rows.some(x=>x.index_state!=='unreadable'&&!attached.has(x.content_sha256));
-  let only=field(pick,'إظهار المرشحة فقط','checkbox');only.checked=true;let search=field(pick,'البحث في الملفات');search.placeholder='اسم الملف أو المجلد';
+  let only=field(pick,'إظهار المرشحة والمساندة فقط','checkbox');only.checked=true;let search=field(pick,'البحث في الملفات');search.placeholder='اسم الملف أو المجلد';
   const list=dom('div',pick),count=meta(pick,'');const reviewLabel=dom('label',pick);const review=dom('input',reviewLabel);review.type='checkbox';reviewLabel.append(document.createTextNode(' راجعت محتوى الشواهد المحددة وتأكدت من ارتباطها بالمؤشر والمدرسة والفترة.'));reviewLabel.style.display='block';
   const link=button(pick,'ربط الشواهد المحددة (خاصة)',()=>work(async()=>{
    if(!selected.size||!review.checked)throw Error('حدد الشواهد وأكد مراجعتها.');
    let ok=0,failed=0;
    for(const f of rows.filter(x=>selected.has(x.content_sha256)&&!attached.has(x.content_sha256))){
     let uploaded=null;try{const blob=check(await db.storage.from(BUCKET).download(f.object_path));const actual=await digest(blob);if(actual!==f.content_sha256)throw Error('تغير الملف؛ أعد فهرسته');let duplicate=false;for(const old of existing.filter(x=>x.file_path&&Number(x.file_size)===Number(f.file_size))){try{const prior=check(await db.storage.from('sd-documents').download(old.file_path));if(await digest(prior)===actual){duplicate=true;break;}}catch{}}if(duplicate){selected.delete(f.content_sha256);failed++;continue;}uploaded=schoolId+'/'+crypto.randomUUID()+'.'+ext(f.file_name);check(await db.storage.from('sd-documents').upload(uploaded,blob,{contentType:f.mime_type,upsert:false}));
-     const r=results.get(f.id),folder=folders.find(x=>x.id===f.folder_id);const description=['المصدر: مجلد خارجي — '+folder.name,'مسار الملف: '+f.relative_path,r?.score!=null?'درجة ملاءمة داخلية تقديرية: '+r.score+'/100':null,r?.reason?'سبب الترشيح: '+r.reason:null,'تمت مراجعة الشاهد يدويًا قبل الربط.'].filter(Boolean).join('\n');
+     const r=results.get(f.id),folder=folders.find(x=>x.id===f.folder_id);const description=['المصدر: مجلد خارجي — '+folder.name,'مسار الملف: '+f.relative_path,r?.score!=null?'درجة ملاءمة داخلية تقديرية: '+r.score+'/100':null,r?.supporting?'تصنيف الترشيح: شاهد مساند — لا يثبت تحقق المؤشر منفردًا':null,r?.reason?'سبب الترشيح: '+r.reason:null,'تمت مراجعة الشاهد يدويًا قبل الربط.'].filter(Boolean).join('\n');
      check(await db.from('sd_evidence').insert({school_id:schoolId,element_id:element.id,created_by:userId,title:f.file_name,description,is_published:false,url:null,file_path:uploaded,file_name:f.file_name,file_type:f.mime_type,file_size:f.file_size,external_content_sha256:f.content_sha256}));uploaded=null;selected.delete(f.content_sha256);ok++;
     }catch(e){failed++;if(uploaded)await db.storage.from('sd-documents').remove([uploaded]);}
    }
    status.textContent='تم ربط '+ok+' شاهد؛ '+failed+' لم يُربط (تكرار أو تعذر الحفظ). يمكن متابعة اختيار شواهد أخرى.';if(ok&&afterLink){try{await afterLink(ok);}catch{status.textContent+=' تعذر تحديث ملخص العنصر.';}}await drawPicker();
   }));
   const render=()=>{list.replaceChildren();const q=search.value.trim().toLowerCase();const ranked=[...rows].sort((a,b)=>(results.get(b.id)?.score??-1)-(results.get(a.id)?.score??-1));
-   for(const f of ranked){const r=results.get(f.id);const folder=folders.find(x=>x.id===f.folder_id);if(only.checked&&!r?.recommended&&!attached.has(f.content_sha256))continue;if(q&&!(f.relative_path+' '+folder?.name).toLowerCase().includes(q))continue;
+   for(const f of ranked){const r=results.get(f.id);const folder=folders.find(x=>x.id===f.folder_id);if(only.checked&&!r?.recommended&&!r?.supporting&&!attached.has(f.content_sha256))continue;if(q&&!(f.relative_path+' '+folder?.name).toLowerCase().includes(q))continue;
     const row=dom('article',list);row.className='bridge-sourcecard';const lbl=dom('label',row);lbl.className='bridge-source-title';const c=dom('input',lbl);c.type='checkbox';c.checked=selected.has(f.content_sha256)||attached.has(f.content_sha256);c.disabled=attached.has(f.content_sha256);dom('strong',lbl,f.file_name);
-    c.onchange=()=>{if(c.checked){if(!r?.recommended&&!confirm('هذا الملف غير مرشح آليًا. هل راجعت محتواه يدويًا؟')){c.checked=false;return;}selected.add(f.content_sha256);}else selected.delete(f.content_sha256);review.checked=false;count.textContent='المحدد: '+selected.size;};
+    c.onchange=()=>{if(c.checked){if(!r?.recommended&&!confirm(r?.supporting?'شاهد مساند لا يثبت تحقق المؤشر بمفرده. هل راجعت محتواه؟':'هذا الملف غير مرشح آليًا. هل راجعت محتواه يدويًا؟')){c.checked=false;return;}selected.add(f.content_sha256);}else selected.delete(f.content_sha256);review.checked=false;count.textContent='المحدد: '+selected.size;};
     meta(row,folder.name+' / '+f.relative_path+' · '+({read:'مقروء',partial:'قراءة جزئية',unreadable:'غير مقروء'}[f.index_state]));
     if(attached.has(f.content_sha256))meta(row,'مرتبط مسبقًا');
     if(existing.some(x=>x.file_name===f.file_name||x.title===f.file_name)&&!attached.has(f.content_sha256))meta(row,'يوجد عنوان مماثل في الشواهد السابقة؛ تحقق من عدم التكرار.');
-    if(r?.score!=null){dom('p',row,r.score+'/100 — '+(r.recommended?'مرشّح للمراجعة':'غير مرشح'));if(r.reason)dom('p',row,r.reason);if(r.dimensions)meta(row,'المؤشر '+r.dimensions.indicator+'/30 · التفاصيل '+r.dimensions.details+'/30 · الأمثلة '+r.dimensions.examples+'/20 · الممارسة '+r.dimensions.practice+'/10 · الصلاحية '+r.dimensions.validity+'/10');if(r.locations?.length)meta(row,'مواضع الصلة: '+r.locations.join('، '));if(r.missing?.length)meta(row,'الاستكمال: '+r.missing.join('؛ '));}
+    if(r?.score!=null){dom('p',row,r.score+'/100 — '+(r.recommended?'شاهد مباشر مرشّح للمراجعة':r.supporting?'شاهد مساند — لا يكفي بمفرده':'غير مرشح'));if(r.reason)dom('p',row,r.reason);if(r.dimensions)meta(row,'المؤشر '+r.dimensions.indicator+'/30 · التفاصيل '+r.dimensions.details+'/30 · الأمثلة '+r.dimensions.examples+'/20 · الممارسة '+r.dimensions.practice+'/10 · الصلاحية '+r.dimensions.validity+'/10');if(r.locations?.length)meta(row,'مواضع الصلة: '+r.locations.join('، '));if(r.missing?.length)meta(row,'الاستكمال: '+r.missing.join('؛ '));}
     else meta(row,r?.reason||'لم يُحلل بعد — لا تُمنح درجة.');
     button(row,'معاينة الملف',()=>work(async()=>{const signed=check(await db.storage.from(BUCKET).createSignedUrl(f.object_path,300));const preview=dom('dialog',document.body);button(preview,'إغلاق',()=>preview.close());const a=dom('a',preview,'فتح الملف الأصلي الخاص (الرابط صالح لخمس دقائق)');a.href=signed.signedUrl;a.target='_blank';a.rel='noopener noreferrer';preview.addEventListener('close',()=>preview.remove(),{once:true});preview.showModal();}));
    }if(!list.children.length)meta(list,only.checked?'لا توجد ترشيحات بعد. اضغط تحليل المحتوى أو اعرض جميع الملفات للمراجعة اليدوية.':'لا توجد ملفات مطابقة.');count.textContent='المحدد: '+selected.size+' · '+rows.length+' ملف بعد إزالة تكرار البصمة';
