@@ -41,4 +41,6 @@ jobs:
           npm install --no-save --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Browser workflow with synthetic files
-        run: node tests/external-evidence-browser.test.mjs
+        run: |
+          node tests/external-evidence-browser.test.mjs
+          node tests/external-evidence-drive-browser.test.mjs
