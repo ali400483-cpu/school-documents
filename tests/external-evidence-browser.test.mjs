@@ -35,6 +35,7 @@ try{
  await page.locator('.bridge-source-title strong').first().waitFor();
  const choices=page.locator('.bridge-source-title input[type=checkbox]');
  assert.equal(await choices.count(),3,'identical content from two folders appears only once');
+ assert.equal(await page.getByText('90/100 — شاهد مساند — لا يكفي بمفرده',{exact:true}).count(),1,'supporting result remains visible but distinct from direct evidence');
  await choices.nth(0).check();await choices.nth(1).check();
  const link=page.getByRole('button',{name:'ربط الشواهد المحددة (خاصة)'});
  await link.click();
@@ -82,3 +83,4 @@ try{
  console.log('PASS: large local folder (122 files), visible progress, safe pause, resume without duplicating saved files');
  console.log('PASS: upload 2 folders/4 files, subfolders, text indexing, deduplication, review, link 2+1 without closing, update and archive preserve 3 linked records; backend mocked.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));await fs.rm(tmp,{recursive:true,force:true});}
+
