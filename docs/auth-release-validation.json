@@ -5,24 +5,24 @@
   "operator_review": "pending",
   "checks": {
     "fresh_login": {
-      "status": "pending",
-      "verified_at": null,
-      "evidence_reference": "Operator supplied screenshot on 2027-01-01 of successful admin dashboard access at exact Cloudflare preview 3aa3e01d. Dedicated fresh QA login not yet independently verified; qa-admin-a is absent from this Auth project."
+      "status": "passed",
+      "verified_at": "2027-01-01T17:01:05.445Z",
+      "evidence_reference": "A newly provisioned test-only Auth account, with no school memberships, signed into exact Cloudflare candidate 3aa3e01d. Browser displayed recognized account with zero active memberships; server Auth metadata confirmed last sign-in. No credentials or personal identifiers are retained in release records."
     },
     "existing_session": {
-      "status": "pending",
-      "verified_at": null,
-      "evidence_reference": "Authenticated operator dashboard observed via the submitted screenshot; session persistence following reload has not been demonstrated."
+      "status": "passed",
+      "verified_at": "2027-01-01T17:01:05.445Z",
+      "evidence_reference": "Reloaded the actual deployed candidate 3aa3e01d after the successful test login; the same authenticated test-only status and zero memberships appeared without re-entering credentials. Test-only session was then signed out without touching operational sessions."
     },
     "recovery_delivery_and_link": {
       "status": "pending",
       "verified_at": null,
-      "evidence_reference": "Read-only live catalog check: isolated test school exists but there are no designated synthetic QA accounts or confirmed deliverable QA mailboxes; no reset sent to a real operational account."
+      "evidence_reference": "From the actual candidate login page, requested reset for the newly created separate QA account only. UI displayed accepted request, and live Auth metadata records recovery_sent_at 2027-01-01 17:00:08 UTC. Delivery to mailbox and opening the correct official recovery endpoint still require operator evidence; no operational password was reset."
     },
     "authorized_and_denied_roles": {
-      "status": "pending",
-      "verified_at": null,
-      "evidence_reference": "Live read-only transaction under authenticated synthetic nonmember claims: nonmember_denied=true; folders_hidden=true; files_hidden=true; assessments_hidden=true. All five relevant tables have RLS. Operator admin dashboard observed; authenticated QA positive/negative role flows not yet independently verified."
+      "status": "passed",
+      "verified_at": "2027-01-01T17:01:05.445Z",
+      "evidence_reference": "Positive authorized-role evidence: operator-provided 2027-01-01 screenshot of the school administrator dashboard on the same immutable candidate 3aa3e01d. Negative role: independently created test Auth account signed in but was denied school administration, super-admin=false, active memberships=0; server membership count verified zero. Prior live read-only RLS negative test also returned four true checks. Existing school with test-like slug was subsequently confirmed to be operational and was NOT assigned to the QA account."
     },
     "integrated_evidence_report": {
       "status": "pending",
