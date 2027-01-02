@@ -1,0 +1,1837 @@
+{
+  "version": "0.3.0-semantic-review-draft",
+  "date": "2027-01-02",
+  "status": "review_only_not_published",
+  "reference": "Active database template title and complete stored details; content fingerprint protects against stale references; no verified semantic school binding or official external guide verification yet.",
+  "sourceCatalog": {
+    "P": "الخطة التشغيلية",
+    "I": "المبادرات والأنشطة",
+    "M": "محاضر الاجتماعات",
+    "X": "وثائق أصلية أو مجلدات محلية أو Google Drive مصرح بها",
+    "T": "تمكين التعلم والتحضير والخطط الأسبوعية",
+    "B": "تمكين السلوك الوظيفي",
+    "L": "تمكين LIVE والحضور والإشراف",
+    "V": "تمكين الزيارات الصفية",
+    "D": "تمكين التطوير المهني والرخص",
+    "F": "منصة ولي الأمر",
+    "Q": "تقارير التقويم المدرسي المعتمدة",
+    "E": "اجتاز وتقارير نواتج التعلم"
+  },
+  "records": [
+    {
+      "id": "1.1",
+      "referenceFingerprint": "a03f0ff6d1487da64f5d821471751da0",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "نسخة مؤرخة ومعتمدة للخطة، شمول مجالاتها وسجل تعديلات يستجيب للمستجدات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "1.2",
+      "referenceFingerprint": "1667cd3108f13b1cafdc0c8dd164be87",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P"
+      ],
+      "requirements": "سجل الأهداف التطويرية مع خط الأساس والمستهدف والفترة ومؤشر قياس معروف",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "1.3",
+      "referenceFingerprint": "2c6b51046b4dfd8d9c6f26796b626a2d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I"
+      ],
+      "requirements": "بطاقات مبادرات مرتبطة بهدف محدد، مدة ومخرجات متوقعة وتوثيق تنفيذها عند وقوعه",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "1.4",
+      "referenceFingerprint": "3991a5d3b822de2822ecae8ddf7bc564",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P"
+      ],
+      "requirements": "تعريف مؤشرات الأداء ومصادر بياناتها والمستهدفات والفترات؛ دون تحويلها إلى تقويم للخطة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "1.5",
+      "referenceFingerprint": "5225c60cce38cf24deaf55b15dd6946b",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "M"
+      ],
+      "requirements": "محضر موثق لاختيار برامج أو مراجعتها يبين مشاركة المعلمين ومقترحاتهم وقرارات الاجتماع",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "1.6",
+      "referenceFingerprint": "ee322ad304ebad46f6c3af1404644a9b",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I"
+      ],
+      "requirements": "برامج تفصل معالجة جوانب الاحتياج عن المحافظة على جوانب القوة، مع توثيق المخرجات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "1.7",
+      "referenceFingerprint": "559c1aa610e7d36eac99bd864fee77ec",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "P",
+        "M"
+      ],
+      "requirements": "سجل مشاركة مجمع يوضح البسط والمقام والفترة؛ استكمال تفاصيل المرجع قبل الترشيح",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "2.1",
+      "referenceFingerprint": "d7e561c4b40356e2764449a32c40ebcc",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P"
+      ],
+      "requirements": "سجل متابعة لكل برنامج بالمنجز والموعد والإجراء وحالة التنفيذ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "2.2",
+      "referenceFingerprint": "55863d11af5d12dafad00cc008f223f3",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P"
+      ],
+      "requirements": "نماذج متابعة متنوعة أو لوحة تفاعلية بها سجلات فعلية مؤرخة، لا صورة واجهة فقط",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "2.3",
+      "referenceFingerprint": "5b60c0cf1938071a6172e1b697867e01",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P"
+      ],
+      "requirements": "وثيقة إجراءات المتابعة تربط البرنامج بالمسؤول والأداة والتوقيت ومسار التصعيد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "2.4",
+      "referenceFingerprint": "2643baf625b8fd79a2a17b14e3f24bec",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P"
+      ],
+      "requirements": "مقارنة مؤرخة بين مواعيد تنفيذ البرامج المجدولة والفعلية مع بيان المتأخر",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "2.5",
+      "referenceFingerprint": "5cae4a60418fe52e10e26ed1c9f6777c",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "أداة رضا مناسبة للفئات الثلاث، نتائج مجمعة وتاريخ القياس وإجراء المتابعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "3.1",
+      "referenceFingerprint": "e80dacea5a1cb41209c5e692e07daaf9",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "Q"
+      ],
+      "requirements": "مصفوفة احتياجات ومخرجات تقويم مدرسي مرتبطة بتعديلات فعلية موثقة للخطة؛ لا تقويم للخطة نفسها",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "3.2",
+      "referenceFingerprint": "f22d2366b4fa1c8374d973ded5b2a409",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P"
+      ],
+      "requirements": "معرفات البرامج المشتركة بين الخطتين، مع اتساق المسؤول والمدة والمستهدف",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "3.3",
+      "referenceFingerprint": "8169b48dd0d174a7bfc7493d8176c880",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I"
+      ],
+      "requirements": "بطاقة مبادرة توضّح الحاجة التي عالجتها، الفئة والمدة والمخرجات ومصدر التوثيق",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "3.4",
+      "referenceFingerprint": "399890bf902b7f5c4bb378689ad953ca",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "M"
+      ],
+      "requirements": "مواعيد مراجعة واضحة ومحاضر ونسخ قبل التعديل وبعده وسجل اعتماد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "3.5",
+      "referenceFingerprint": "4486df89769a7e6f202acc7bb3a8a3c6",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P"
+      ],
+      "requirements": "سجل متابعة الأهداف القابلة للقياس وما تم من إجراءات تنفيذية، لا درجة تقييم للخطة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "3.6",
+      "referenceFingerprint": "64d1619827eca80008ffd438a5469c5d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "M"
+      ],
+      "requirements": "احتياج مستجد موثق مع قرار التحديث والنسخة المؤرخة المعتمدة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "4.1",
+      "referenceFingerprint": "69f0854fe0b2ae4608c732121df822d9",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "X"
+      ],
+      "requirements": "تقرير مناسبة منفذة يبين موضوع القيمة والهوية والفئة والمخرجات والتاريخ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "4.2",
+      "referenceFingerprint": "7e1585a2aa53c644180d39794b9050ed",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "X"
+      ],
+      "requirements": "أنشطة منفذة تربط قيمة إسلامية محددة بمشاركة أو منتج طلابي مناسب",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "4.3",
+      "referenceFingerprint": "2205ccf4aaa6e0dcb2a35bd6d828ca75",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "T"
+      ],
+      "requirements": "نماذج برامج مرتبطة بالهوية الوطنية ومخرجات تعلم أو مشاركة مؤرخة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "4.4",
+      "referenceFingerprint": "52184f6fda0cd19d941c80f20649112d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I"
+      ],
+      "requirements": "طريقتان للمتابعة موثقتان أو طريقة مبتكرة مع دلائل تطبيقها ونتيجة مجمعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "4.5",
+      "referenceFingerprint": "47759c5391c0180bb4940912f036858b",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "X"
+      ],
+      "requirements": "نماذج عرض منجزات المملكة في البيئة المدرسية بأكثر من أسلوب، مع توثيق العرض",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "5.1",
+      "referenceFingerprint": "3ea3bf13d4e5ac8f02b9cbf120188112",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "B",
+        "M",
+        "X"
+      ],
+      "requirements": "مواد توعوية ومحاضر أو ورش منفذة بطرق متنوعة مع تاريخ وتوثيق النشر",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "5.2",
+      "referenceFingerprint": "ff3bd8cf16b41f8ee80ffc00e2ac7bce",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "B",
+        "M",
+        "X"
+      ],
+      "requirements": "ممارسات موثقة كعدالة إسناد المهام وقنوات الملاحظات والاستجابة، دون سجلات شخصية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "5.3",
+      "referenceFingerprint": "a08677da56e7a0ca063c140eb4062b66",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "B",
+        "X"
+      ],
+      "requirements": "إجراء مساءلة معتمد ووصف مجمع لتنفيذه ومتابعته؛ لا كشف لمخالفات الأفراد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "5.4",
+      "referenceFingerprint": "030ff5fd79e2eb9626dea3394bd275ab",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "B",
+        "L",
+        "V"
+      ],
+      "requirements": "متابعتان مؤرختان على الأقل في السنة مع أدوات الالتزام وأثر إجراء المتابعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "5.5",
+      "referenceFingerprint": "6470798b2e35cf66bf498bf51c3b2ffe",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "B",
+        "M",
+        "X"
+      ],
+      "requirements": "تكريم منفذ مرتبط بمعايير عمل وأخلاقيات واضحة وتاريخ اعتماد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "5.6",
+      "referenceFingerprint": "f8660305c4c838dcd631b093d5e62971",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "B"
+      ],
+      "requirements": "إحصاء مجمع قابل للتحقق له مقام وبسط وتعريف الالتزام؛ التفاصيل بحاجة اعتماد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "6.1",
+      "referenceFingerprint": "527182de0b881b8d1e87bdbe3087bfdf",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "L",
+        "X"
+      ],
+      "requirements": "آلية رصد مبكر وسجل مؤشرات مجمع مع الإحالة المناسبة دون بيانات حالات فردية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "6.2",
+      "referenceFingerprint": "ce6b813e5e9a4ebd68471b3f6652e1ed",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "خطة وقائية فعلية تغطي الفئات مع أساس رصد احتياجها؛ أمثلة الرصد لا تكفي وحدها لإثبات الوقاية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "6.3",
+      "referenceFingerprint": "493ec5d8c7c05d320886bfdfcf60c52a",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "متابعة مجمعة لتنفيذ معالجة مرتبطة باحتياج مرصود ومؤشرات تقدم، دون تفاصيل حالات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "6.4",
+      "referenceFingerprint": "50e1987e794778406b3a899590fe2c67",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "X"
+      ],
+      "requirements": "برنامج سلوك إيجابي منفذ يوضح النشاط والفئة والتاريخ ومخرجاته",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "6.5",
+      "referenceFingerprint": "9b579e0115d0dcc7e0eaf21f1997bca6",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "مقارنة مجمعة قبل وبعد مع فترة متابعة وتحديد الإجراء التحسيني دون ملف فردي",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "8.1",
+      "referenceFingerprint": "8afed8882e2728a9c7f62866f57db4ab",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "X"
+      ],
+      "requirements": "توثيق التوعية بمقياس موهبة والتحفيز والتسجيل أو المشاركة بصورة مجمعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "8.2",
+      "referenceFingerprint": "21848b245928d655b04b35d45c45a934",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "X"
+      ],
+      "requirements": "أدوات كشف قدرات متعددة وسجل تطبيق مجمع وملخص الملاحظات منزوعة الهوية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "8.3",
+      "referenceFingerprint": "0d4be6206ba2671a929715d18bf8ff8d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "T"
+      ],
+      "requirements": "ربط احتياج أو قدرة مرصودة ببرنامج إثرائي منفذ ومخرجاته",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "8.4",
+      "referenceFingerprint": "42e7a1a921dbb82a8092a3f2164f9621",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "T"
+      ],
+      "requirements": "متابعة الإثراء بطريقتين أو آلية مبتكرة توثق تطور المخرجات والمشاركة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "8.5",
+      "referenceFingerprint": "e3910dae85055883171bd2a2ed689f36",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "I",
+        "P"
+      ],
+      "requirements": "مسابقات ومشروعات موثقة بإشراف المعلم، مع المهارة المستهدفة والمنتج والمشاركة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "8.6",
+      "referenceFingerprint": "8eae96c8c4b98201a33694813d2ae720",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "T",
+        "X"
+      ],
+      "requirements": "مقارنة تقدم مهارات مجمعة عبر زمن معلوم مع رأي المستفيدين ومتابعة دورية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "9.1",
+      "referenceFingerprint": "d8e5a0aaed5df5b5d08d2dc4dd87f6d9",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "لقاءات أو مواد توعية للأسرة بشأن دعم التعلم مع إثبات الإتاحة والتنفيذ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "9.2",
+      "referenceFingerprint": "0eb57e43993a4063f05c12591ea91d4d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "F",
+        "T",
+        "Q"
+      ],
+      "requirements": "سجل تواصل أسري دوري ومشاركة في متابعة تعلم الأبناء وتحسينه مع ملخص أثر منزوعة الهوية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "9.3",
+      "referenceFingerprint": "353b8a47fa61e5b9b10ece886865710f",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P",
+        "X"
+      ],
+      "requirements": "توثيق مشاركة الأسرة الفعلية في فعاليات محددة ونوع الدور والتاريخ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "9.4",
+      "referenceFingerprint": "c419402ea428184d5936364b8b826af9",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "مدخلات الأسرة في مراجعة فعالية محددة والإجراء التطويري الناتج عنها",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "9.5",
+      "referenceFingerprint": "1fffc5176e6efcfd552d06ed614a3492",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "F",
+        "P",
+        "X"
+      ],
+      "requirements": "قنوات تواصل متعددة أو مبتكرة مع توثيق استخدامها واستجابة المدرسة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "10.1",
+      "referenceFingerprint": "8129e1c12c809060ab01130054d88053",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "D",
+        "P"
+      ],
+      "requirements": "برامج دعم الرخصة المنفذة وموادها وفئات المستفيدين بصورة مجمعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "10.2",
+      "referenceFingerprint": "9dbfcbfea436cc94d55c081e8b4c40a8",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "D"
+      ],
+      "requirements": "إحصاء الرخص الموثقة وعدد المعلمين الإجمالي والفترة؛ تُراجع تفاصيل المرجع",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "10.3",
+      "referenceFingerprint": "fb06801cc58bcdc8d838a35a30eb3808",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "D"
+      ],
+      "requirements": "إثبات مجمع لوجود رتبة متقدم من سجل رخص موثق؛ تُستكمل التفاصيل",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "10.4",
+      "referenceFingerprint": "a0ff80f326981feb9c2ec491b410a53e",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "D"
+      ],
+      "requirements": "إثبات مجمع لوجود رتبة خبير من سجل رخص موثق؛ تُستكمل التفاصيل",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "10.5",
+      "referenceFingerprint": "d41ce02cf5e4651481a296b77fa94853",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "D",
+        "P"
+      ],
+      "requirements": "برامج تحفيز وتهيئة للرتب المتقدمة مع دليل تنفيذها ومتابعة عامة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "10.6",
+      "referenceFingerprint": "873e4f2b6b51540af33db992ce5a1957",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "D",
+        "P"
+      ],
+      "requirements": "سجل إجراءات الدعم المنفذة وتغطية الفئات؛ استكمال التفاصيل قبل الترشيح",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "10.7",
+      "referenceFingerprint": "eb2a68899ef392ab99ba432c4988323b",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "D",
+        "M"
+      ],
+      "requirements": "متابعة متنوعة لسجل الرخص واحتياجات الدعم وتحديثات التقدم بصورة مجمعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "11.1",
+      "referenceFingerprint": "0e7576bd7d010a6dcbe76ead4c02ddf5",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "D",
+        "V",
+        "Q",
+        "P"
+      ],
+      "requirements": "خطة تطوير تربط احتياجات موثقة ببرامج وأولويات ومسؤول وزمن ومخرجات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "11.2",
+      "referenceFingerprint": "592b64d81ea328ac3fd1559299a80782",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "D",
+        "P"
+      ],
+      "requirements": "مصفوفة فئات المنسوبين والاحتياج وبرامج مخصصة ودعم للكوادر الجديدة وغير التدريسية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "11.3",
+      "referenceFingerprint": "4b45f09e289f7e667c538c73f4456234",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "D",
+        "P"
+      ],
+      "requirements": "سجل التنفيذ الفعلي للتطوير المرتبط بالممارسة التعليمية، مع مخرجات وتواريخ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "11.4",
+      "referenceFingerprint": "3133dfcc8397afe2c40655b4b78ea3c4",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "D",
+        "V",
+        "I"
+      ],
+      "requirements": "ابتكار تربوي أو بحث تطبيقي موثق مع الدعم والتطبيق والنتاج والمراجعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "11.5",
+      "referenceFingerprint": "b10e9da424a8fc501700476814c5fb11",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "D"
+      ],
+      "requirements": "سجل تعلم مهني فردي وجماعي مجمع؛ لا ترشيح قبل اعتماد التفاصيل والأمثلة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "11.6",
+      "referenceFingerprint": "0e0d8e92a1f9adc80e9d6c6a0bea3a10",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "D",
+        "V",
+        "P"
+      ],
+      "requirements": "محاضر متابعة وملاحظات صفية وآراء مجمعة في فاعلية التطوير، وإجراءات الاستمرار",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "12.1",
+      "referenceFingerprint": "3d3135db41db7d128a56b1c76bf703ca",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X",
+        "M"
+      ],
+      "requirements": "تقرير تحقق من البيانات في الأنظمة المعتمدة بالمقارنة مع الوثائق الأصلية دون نسخ بيانات أفراد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "12.2",
+      "referenceFingerprint": "28fde5e3c90dd27b6789c37412467a64",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X",
+        "M"
+      ],
+      "requirements": "إجراء إدخال وتحديث يحدد مسؤوليات وتوقيتات ومراجعة الدقة مع سجل تنفيذ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "12.3",
+      "referenceFingerprint": "4a6646272a830353c0490ab62cc244d4",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "L",
+        "E"
+      ],
+      "requirements": "قرار إداري أو تعليمي يرتبط بمؤشر بيانات مجمع ومصدره وتاريخه",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "12.4",
+      "referenceFingerprint": "c2405f7e785a152e2f8ba57c5c7f6dca",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X",
+        "M"
+      ],
+      "requirements": "سجل تحديثات وتحقق دوري لعدة أنواع بيانات مع تاريخ ومسؤول وصلاحية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "12.5",
+      "referenceFingerprint": "b57ea9794465e45e4243c7cfb99dd681",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X",
+        "M"
+      ],
+      "requirements": "إجراءات خصوصية وصلاحيات وصول ومراجعة ونسخ احتياطي موثقة دون أسرار أو بيانات شخصية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "13.1",
+      "referenceFingerprint": "a00930ee6a8869db2a6c6bb2f11700fb",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "Q",
+        "M"
+      ],
+      "requirements": "قرار تشكيل فريق ومهامه وربط تنفيذ العمل بالدليل الإجرائي المعتمد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "13.2",
+      "referenceFingerprint": "9d27381170ae9fcfcb3c6871f4bc4990",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "Q",
+        "M"
+      ],
+      "requirements": "سجل تطبيق خطوات التقويم الذاتي والأدوات والمحاضر والمشاركة وفق الدليل",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "13.3",
+      "referenceFingerprint": "50c05d4764a014f3b820d0b1fb7965cf",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "Q",
+        "M"
+      ],
+      "requirements": "توثيق مجمع لمشاركة أصحاب المصلحة؛ تحتاج تفاصيل القالب قبل الترشيح",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "13.4",
+      "referenceFingerprint": "404847159d80f16b382abae32cad33f3",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "Q",
+        "X"
+      ],
+      "requirements": "سجل تحقق من اتساق مؤشرات التقويم الذاتي مع مصادر موثقة عن الواقع",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "13.5",
+      "referenceFingerprint": "08dd9b27fc1fd3d8f38b7233c0f9dba7",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "Q",
+        "D"
+      ],
+      "requirements": "توعية ومجتمعات مهنية متعددة موثقة حول التقويم المدرسي واستخدام نتائجه",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "13.6",
+      "referenceFingerprint": "a1a1217bd8c27d5089b1e9197f1feeba",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "Q",
+        "M"
+      ],
+      "requirements": "محضر أو عرض مؤرخ وموجه للفئات المستفيدة يثبت إطلاعها على النتائج",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "14.1",
+      "referenceFingerprint": "c9afe6aef1251ad02a0178e948e8828d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "Q",
+        "E"
+      ],
+      "requirements": "تقرير شامل للتقويم المدرسي يرتب الأولويات؛ نتائج اجتاز أحد المدخلات التعليمية لا المصدر الوحيد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "14.2",
+      "referenceFingerprint": "331264ab151aaad25ba3fd857dab16da",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "Q"
+      ],
+      "requirements": "خطة تحسين مترابطة لكل أولوية بهدف وإجراء ومسؤول ومدة ومؤشر، دون درجة تقويم للخطة التشغيلية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "14.3",
+      "referenceFingerprint": "78644626ed77fec1048f8322cf1eb335",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "M"
+      ],
+      "requirements": "لوحة تقدم وسجلات اجتماعات وإجراءات تصحيحية موثقة لمتابعة خطة التحسين بطرق متعددة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "14.4",
+      "referenceFingerprint": "660555042d1ef5dbe4340b33b9b626c0",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "Q",
+        "P"
+      ],
+      "requirements": "مراجعة دورية لخطة التحسين ونتائج المدرسة مع إجراءات تطوير؛ لا تحويلها إلى تقييم للخطة التشغيلية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "14.5",
+      "referenceFingerprint": "2934e9e33b11b61ee15d35cea683e57e",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "title_details_conflict",
+      "sourceCandidates": [
+        "X"
+      ],
+      "requirements": "مرجع متعارض بين عنوان خصوصية البيانات وتفاصيل تقويم الخطة؛ لا اختيار مصدر قبل التصحيح",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "15.1",
+      "referenceFingerprint": "76b85e6b7c434137987afce01eb299e3",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "إجراءات حماية معلنة وأدلة تطبيق مجمعة وتوعية المنسوبين؛ لا إرفاق شكاوى أو بيانات حالات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "15.2",
+      "referenceFingerprint": "2037ed7d6b728ec2e720ab7c75c4e388",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "X"
+      ],
+      "requirements": "توعية بحقوق المتعلم بوسيلتين أو أكثر مع توثيق التنفيذ والفئة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "15.3",
+      "referenceFingerprint": "cca64b76d23b0acbb37f19803c738b1a",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P"
+      ],
+      "requirements": "منتجات توعية مبتكرة يقودها المتعلمون أو مجالسهم مع المشاركة والمخرجات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "15.4",
+      "referenceFingerprint": "19e5cc89a4b1a9a4255905f0c739ff16",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X",
+        "P"
+      ],
+      "requirements": "دليل تواصل مع جهات الحماية معتمد ومتاح للمتعلمين وإثبات تعريفهم به",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "15.5",
+      "referenceFingerprint": "5d5685bbb65fb9ce48fab1845e3eab16",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "توثيق تنفيذ برامج إرشادية وتوعوية متنوعة من التوجيه الطلابي؛ مرجع التفاصيل ناقص",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "15.6",
+      "referenceFingerprint": "6a7c3683c612dee3b3865c52dfed2857",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X",
+        "M"
+      ],
+      "requirements": "قناة آمنة معلنة للمقترحات والشكاوى وسجل متابعة مجمع واستجابة دون بيانات أفراد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "15.7",
+      "referenceFingerprint": "14bc9d3b67d6c3093b5c9de7632ee279",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "Q"
+      ],
+      "requirements": "متابعة دورية مجمعة لفاعلية إجراءات الحماية مع تحسينات موثقة؛ دون تعرض لمعلومات شخصية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "16.1",
+      "referenceFingerprint": "4edb5484d794809aa860bc2b8fc689eb",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "L",
+        "X",
+        "P"
+      ],
+      "requirements": "أدلة إجراءات السلامة والإشراف والمناخ الإيجابي وقنوات الإبلاغ وتوثيق التنفيذ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "16.2",
+      "referenceFingerprint": "0e9d1210549be011d961f89c0ad110b9",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "X"
+      ],
+      "requirements": "برامج متنوعة منفذة للوقاية من التنمر مع نوع النشاط والمستفيدين المجمعين",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "16.3",
+      "referenceFingerprint": "fa7b1c63586b7e2b3bdfe0a852a2e9d7",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "X"
+      ],
+      "requirements": "تقرير مجمع لإجراءات معالجة التنمر ودعم المتعلمين ومتابعة أثرها دون تفاصيل الحالات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "16.4",
+      "referenceFingerprint": "bfb83b32ec4297b72ae7bf32257a4ae2",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "L",
+        "X"
+      ],
+      "requirements": "وسائل متابعة متنوعة لبرامج الوقاية والمعالجة ومقارنة مجمعة بين فترات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "16.5",
+      "referenceFingerprint": "b32b6aae6497099b5edb1ee99f8e9863",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I"
+      ],
+      "requirements": "أنشطة منفذة للمهارات الاجتماعية والدعم النفسي الاجتماعي توثق مخرجات تربوية عامة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "16.6",
+      "referenceFingerprint": "b208fafe80156421067bf591cfbb7402",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "X"
+      ],
+      "requirements": "مؤشرات أثر مجمعة للأنشطة على الأمان والانتماء والشمول؛ تطابق الشراكات والفئات المذكورة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "17.1",
+      "referenceFingerprint": "1d1a42bac6c18f6375119c09fb54ea64",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "L"
+      ],
+      "requirements": "سجل تنفيذ المنهج الفعلي مقارنة بالجدول المعتمد مع البسط والمقام والفترة والحصص المعوضة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "17.2",
+      "referenceFingerprint": "18f78522acfbf42ebe9f089697c8b50c",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "L",
+        "T"
+      ],
+      "requirements": "حصر عجز دروس وتعويضات منفذة وتكليف تخصصي موثق ونتيجة معالجة مجمعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "17.3",
+      "referenceFingerprint": "83d5ea33a45449cf1c00ca6241f550d4",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "I"
+      ],
+      "requirements": "عينات أنشطة وممارسات تعليمية متنوعة مرتبطة بنواتج التعلم ومخرجات تطبيقية منزوعة الهوية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "17.4",
+      "referenceFingerprint": "bfe652c9cedee4ea18030361294c3c65",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "V",
+        "L"
+      ],
+      "requirements": "مراجعات تحضير وزيارات ومتابعة فعلية لتنفيذ المنهج؛ رابط الممارسة ونسبة المنفذ للمقرر، والتحضير وحده لا يكفي",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "17.5",
+      "referenceFingerprint": "6928d769a29c70a721c549c6fb263699",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "T",
+        "L"
+      ],
+      "requirements": "فكرة لوحة متابعة مبتكرة لإنجاز المنهج بممارسة فعلية؛ لا ترشيح قبل استكمال التفاصيل",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "17.6",
+      "referenceFingerprint": "6c4bdbe25e90f90553330b99f711deb2",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "X"
+      ],
+      "requirements": "توثيق توظيف موارد تعليمية متنوعة وملائمة للاحتياجات مع الارتباط بنواتج محددة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "17.7",
+      "referenceFingerprint": "f359ab946b233acbf413a3d11b0dd5b1",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "E",
+        "T",
+        "Q"
+      ],
+      "requirements": "تقرير متابعة نواتج التعلم المعرفية والقيمية والمهارية مقارنة بالمستهدف وإجراء الدعم",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "18.1",
+      "referenceFingerprint": "cd8e34d72dbd3a1a7f8469fb90d65a6a",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "E",
+        "T",
+        "Q"
+      ],
+      "requirements": "تحليل مهارات وفجوات مجمع على مستوى الفصل والمادة والمدرسة مع مصدر وفترة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "18.2",
+      "referenceFingerprint": "9335e1abd8adb66ab15debaceef590c1",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "I"
+      ],
+      "requirements": "تنفيذ نشاط إثرائي مرتبط بنواتج مستهدفة مع توثيق المخرج والدعم الفعلي",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "18.3",
+      "referenceFingerprint": "90f09a4c778572cc193bdb40537b7556",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "E",
+        "T",
+        "M"
+      ],
+      "requirements": "قرارات تعليمية موثقة مبنية على تحليل نتائج وبيان تعديل الممارسة ومتابعة التحسن",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "18.4",
+      "referenceFingerprint": "007f6661e4287d096085dc879463919c",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "E",
+        "T",
+        "P"
+      ],
+      "requirements": "متابعة متنوعة لخطط الدعم والإثراء مع مقارنة زمنية قبل وبعد وتعديل الإجراءات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "18.5",
+      "referenceFingerprint": "53b375c3750d210c95a44de881859a9d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "E",
+        "T"
+      ],
+      "requirements": "خطة علاج تربوية مبنية على فجوات مهارية موثقة وإجراءات دعم وفترة ومتابعة مجمعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "18.6",
+      "referenceFingerprint": "f4e143174193d2c30ae3f7784d5809ee",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "E"
+      ],
+      "requirements": "تكييف دعم ومهام تعليمية حسب مستويات الأداء المجمعة ومتابعة انتقال المستوى",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "19.1",
+      "referenceFingerprint": "a5de8d0ab0633ebe4148ef33b7bf8424",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "E"
+      ],
+      "requirements": "نماذج تطبيق أدوات تقويم متنوعة مرتبطة بطبيعة نواتج التعلم وخصائص الفئات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "19.2",
+      "referenceFingerprint": "482952b256e45c1c746d8b49181fc589",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "E",
+        "T"
+      ],
+      "requirements": "تصنيف أداء مجمع بحسب المهارات وحاجات الدعم مع بيان أداة القياس",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "19.3",
+      "referenceFingerprint": "6a706e1c8834c770b0016c9e4f7a5670",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T"
+      ],
+      "requirements": "أدلة مشاركة المتعلم في تحسين أدائه بوسيلتين أو أكثر مع نماذج منزوعة الهوية",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "19.4",
+      "referenceFingerprint": "0cad16ef8b95e7169f8fc6e5b44adedb",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "E"
+      ],
+      "requirements": "نماذج تقويم تشخيصي قبل أو أثناء التعلم تظهر الفجوات وتوجيه التدريس",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "19.5",
+      "referenceFingerprint": "1ee51e56acd95e87e14cf2ba22439f8f",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "T",
+        "E"
+      ],
+      "requirements": "فكرة أدوات تفاعلية تشخيصية وبنائية وختامية؛ تفاصيل المرجع لازمة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "19.6",
+      "referenceFingerprint": "299dc401c94ac7a256ae0a634ce95e8d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "E"
+      ],
+      "requirements": "نماذج تقويم بنائي وتغذية راجعة وتدخل مبني على النتائج ومقارنة تقدم",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "19.7",
+      "referenceFingerprint": "fe45f465fe65604faff56c52b604014d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "T",
+        "E"
+      ],
+      "requirements": "أداة تقويم ختامي تقيس نواتج متعددة مع فترة وملخص نتائج وتطوير لاحق",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "20.1",
+      "referenceFingerprint": "94a234126b1426d2005d7585594cc7e6",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P",
+        "X"
+      ],
+      "requirements": "توثيق مشاركة تطوعية فعلية داخل المدرسة وخارجها وساعات مجمعة من مصدر معتمد",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "20.2",
+      "referenceFingerprint": "a9b6b3f2821b645e928c24e9a152cbd4",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P"
+      ],
+      "requirements": "توزيع المشاركة حسب الفئات مع مقام واضح وما أتيح داخل المدرسة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "20.3",
+      "referenceFingerprint": "cc9a5218b449cfeb55fb98b6c6c70cc7",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P"
+      ],
+      "requirements": "تصنيف فرص التطوع المنفذة بحسب مجالاتها ومخرجاتها وتواريخها",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "20.4",
+      "referenceFingerprint": "76b67b255d9d4cc285ab2ebc6ad9790d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P",
+        "X"
+      ],
+      "requirements": "مواد تعريفية بالتطوع وتنظيم الوقت مع إثبات الإتاحة والمشاركة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "20.5",
+      "referenceFingerprint": "2cb6930918e025fcc1904bd3c12bc7fd",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P"
+      ],
+      "requirements": "تقرير متابعة مهام وساعات وإنجاز وأشكال الدعم المقدم بصورة مجمعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "20.6",
+      "referenceFingerprint": "9256d53b650648bbb4b8510d02e1f59e",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P"
+      ],
+      "requirements": "تحفيز وتيسير فرص ومشاركة وتجهيزات وتقدير للجهد مع توثيق التنفيذ والأثر",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "21.1",
+      "referenceFingerprint": "6b3e8a5e7e3910e0124270a9301bd2b6",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "L",
+        "X"
+      ],
+      "requirements": "وسائل متنوعة لنشر قواعد الانضباط مع إقرار اطلاع مجمع وتاريخ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "21.2",
+      "referenceFingerprint": "f0b2907df59a91d092b417d1f1aa61b1",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "L",
+        "F",
+        "X"
+      ],
+      "requirements": "وسائل متابعة انضباط متنوعة تشمل الحضور والمؤشرات السلوكية والإجراءات المجمعة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "21.3",
+      "referenceFingerprint": "30b57a0b02f443c7c0019732d5bcd2f7",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "L",
+        "T"
+      ],
+      "requirements": "إحصاء حضور فعلي بالحصص والمواعيد ومقام وتعريف العذر؛ فصل الحضور عن المشاركة والواجب",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "21.4",
+      "referenceFingerprint": "254669cc60b4cf8bd7de24892ba6edc6",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "P",
+        "I",
+        "X"
+      ],
+      "requirements": "منشورات توجيهية منفذة ترتبط باحتياجات سلوكية متنوعة مع إثبات النشر",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "21.5",
+      "referenceFingerprint": "24d7295e4cb5eb6c950c30e2c8299bc2",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "L",
+        "F",
+        "P"
+      ],
+      "requirements": "متابعة أسباب الغياب وإجراءات الدعم والتواصل والنتائج المجمعة عبر فترات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "21.6",
+      "referenceFingerprint": "026ec15dbd10cfc2721ea8ba125637fd",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "I",
+        "P"
+      ],
+      "requirements": "أنشطة فعلية للقيادة والمسؤولية والانضباط الذاتي مع مشاركة ومخرجات",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "22.1",
+      "referenceFingerprint": "8249476f24db6a65d26fbd492a30bbcd",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X"
+      ],
+      "requirements": "تقرير مطابقة فعلي من جهة مختصة أو وثائق معتمدة تتناول الاشتراطات ذات الصلة، لا صور وحدها",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "22.2",
+      "referenceFingerprint": "cd10fc67b74a351584b32f129f821e36",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X",
+        "P"
+      ],
+      "requirements": "سجل خدمات مساندة فعلية متنوعة وتغطية الفئات وملخص الإتاحة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "22.3",
+      "referenceFingerprint": "c20736afaf1bfb871fee7c9f0742e030",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X"
+      ],
+      "requirements": "وثيقة مطابقة سارية صادرة من جهة مختصة ومرجع تحققها",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "22.4",
+      "referenceFingerprint": "25949315782185e0296a6e7a555f36a3",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X"
+      ],
+      "requirements": "سجل مرافق وتجهيزات وإتاحتها للاحتياجات المتنوعة مع تحقق ميداني مؤرخ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "22.5",
+      "referenceFingerprint": "6ba220e28b9b4db558d9010fbfec744d",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X",
+        "M"
+      ],
+      "requirements": "متابعة متنوعة لجودة الخدمات المساندة، زمن معالجة الاعطال وملاحظات وإجراءات تحسين",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "23.1",
+      "referenceFingerprint": "aafccf396539b5cb061dd70e00dafe9e",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X"
+      ],
+      "requirements": "شهادة أو تقرير سلامة معتمد وساري من الجهة المختصة",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "23.2",
+      "referenceFingerprint": "28290d9ec02bd61196398c1e1baf7a39",
+      "reviewState": "blocked_reference",
+      "referenceIssue": "missing_details",
+      "sourceCandidates": [
+        "X"
+      ],
+      "requirements": "خطة معالجة توصيات التقرير وإثبات التنفيذ؛ تحتاج تفاصيل مرجعية قبل الترشيح",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "23.3",
+      "referenceFingerprint": "5b65d2c640bdcf9248b77207046b0ae8",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X"
+      ],
+      "requirements": "إجراءات سلامة المرافق والمعدات موثقة ومسؤولياتها وتحقق التنفيذ",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    },
+    {
+      "id": "23.4",
+      "referenceFingerprint": "ab7ab434e800c29d23dcf4489c6131b1",
+      "reviewState": "proposal_requirements_drafted",
+      "referenceIssue": null,
+      "sourceCandidates": [
+        "X"
+      ],
+      "requirements": "جداول فحص وصيانة دورية وسجلات إصلاح موثقة وتواريخها ومصدرها",
+      "sourceConnectionVerified": false,
+      "autoApproval": false,
+      "countsAsEvidence": false
+    }
+  ],
+  "policies": [
+    "Documented implementation, period and provenance required for actual evidence",
+    "All records are review-only requirements, not approved evidence",
+    "Source categories are candidate search routes, not verified connections",
+    "Personal records and individual results remain school-private; use de-identified summaries for review",
+    "No score or assessment used to evaluate the operational plan",
+    "Never map preserved staff entries by number or inferred title"
+  ]
+}
