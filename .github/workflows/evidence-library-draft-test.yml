@@ -2,7 +2,7 @@ name: Evidence library isolated verification
 on:
   push:
     branches: ['draft/evidence-library-reconciliation-20270102']
-    paths: ['docs/evidence-library/**', '.github/workflows/evidence-library-draft-test.yml']
+    paths: ['docs/evidence-library/**', 'index.html', 'v72-plan-review.mjs', '.github/workflows/evidence-library-draft-test.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,8 @@ jobs:
           persist-credentials: false
       - name: Test review-only catalog and source coverage
         run: node --test docs/evidence-library/*.test.mjs docs/evidence-library/v72-source-contract/*.test.mjs
+      - name: Render synthetic review panel in desktop and narrow Chrome
+        run: node docs/evidence-library/real-review-browser-fixture.mjs
   isolated-postgres:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
