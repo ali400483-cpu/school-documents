@@ -1,39 +1,36 @@
 {
   "schema_version": 1,
-  "artifact_sha256": "bc3e9fca41437d731ad12a3533a37248b7555824753ea9cf5481b5f805403791",
+  "artifact_sha256": "4d6f59caab18ab2e13b4d6bb1b7b2c0e3d85bcd87f545827852bffc8c13e2051",
   "environment": "authorized-preview",
-  "operator_review": "approved",
+  "operator_review": "pending",
   "checks": {
     "fresh_login": {
       "status": "passed",
-      "verified_at": "2027-01-01T17:01:05.445Z",
-      "evidence_reference": "A newly provisioned test-only Auth account, with no school memberships, signed into exact Cloudflare candidate 3aa3e01d. Browser displayed recognized account with zero active memberships; server Auth metadata confirmed last sign-in. No credentials or personal identifiers are retained in release records."
+      "verified_at": "2027-01-02T11:08:02.000Z",
+      "evidence_reference": "Authorized operator followed instructions to sign in to the updated independent V72.2 worker in a fresh private browser window; screenshot confirmed the school administrator view. Exact negative QA-role check remains separate."
     },
     "existing_session": {
       "status": "passed",
-      "verified_at": "2027-01-01T17:01:05.445Z",
-      "evidence_reference": "Reloaded the actual deployed candidate 3aa3e01d after the successful test login; the same authenticated test-only status and zero memberships appeared without re-entering credentials. Test-only session was then signed out without touching operational sessions."
+      "verified_at": "2027-01-02T11:08:02.000Z",
+      "evidence_reference": "Operator confirmed the school administrator session persisted after instructed reload of the V72.2 preview. No operational session reset."
     },
     "recovery_delivery_and_link": {
       "status": "passed",
-      "verified_at": "2027-01-01T17:06:41.876Z",
-      "evidence_reference": "Actual candidate reset request recorded 2027-01-01 17:00:08 UTC for a dedicated no-membership QA account. Operator confirmed mailbox delivery and supplied mobile screenshot showing successful subsequent authenticated access on the official documents site. Auth audit logs confirmed user_updated_password 17:03:34 UTC, user_modified 17:03:34 UTC, logout 17:03:35 UTC, login 17:04:29 UTC. Recovery and subsequent sign-in proven without retaining credentials, recovery links or personal identifiers. No operational account changed."
+      "verified_at": "2027-01-02T11:17:42.796Z",
+      "evidence_reference": "Dedicated confirmed QA account with zero active school memberships. Operator verified actual email received, password changed, and subsequent login. Project Auth audit aggregates verified recovery requested at 11:15:24 UTC, password updated at 11:17:16 UTC, logout at 11:17:17 UTC and login at 11:17:42 UTC. Existing official recovery redirect intentionally remains unchanged. No credentials or recovery links retained."
     },
     "authorized_and_denied_roles": {
-      "status": "passed",
-      "verified_at": "2027-01-01T17:01:05.445Z",
-      "evidence_reference": "Positive authorized-role evidence: operator-provided 2027-01-01 screenshot of the school administrator dashboard on the same immutable candidate 3aa3e01d. Negative role: independently created test Auth account signed in but was denied school administration, super-admin=false, active memberships=0; server membership count verified zero. Prior live read-only RLS negative test also returned four true checks. Existing school with test-like slug was subsequently confirmed to be operational and was NOT assigned to the QA account."
+      "status": "pending",
+      "evidence_reference": "Positive school administrator preview tested. QA account screenshot shows denial, no admin role and zero active memberships; official recovery redirection means negative claim must be reconfirmed directly on exact independent V72.2 preview."
     },
     "integrated_evidence_report": {
-      "status": "passed",
-      "verified_at": "2027-01-01T17:11:45.339Z",
-      "evidence_reference": "After the request to test the exact deployed candidate preview 3aa3e01d, the authorized operator supplied two screenshots of the live professional-conduct report. Verified displayed school-scope source report read and updated at 2027-01-01 20:09:49 Saudi time, completed declarations divided by teacher total equals 42.22%, unfinished count reconciles with in-progress and not-started counts; report explicitly distinguishes operational completion from indicator attainment. Current source truthfully indicates no verified practice sample/link; no fabricated evidence or direct URL exists. This validates the live integrated report display and numerical consistency, not completion of the pending practical-source integration. No personal records or screenshots stored in repository."
+      "status": "pending",
+      "evidence_reference": "Updated preview library returned real authorized results and operator opened a private original document in Word. Live Tamkeen report check still pending on exact candidate."
     },
     "rollback_readiness": {
-      "status": "passed",
-      "verified_at": "2027-01-01T13:48:52.373Z",
-      "evidence_reference": "Cloudflare deployment state verified: active production version db9954e8, Ready, 100% traffic; opened retained immutable version independently and verified login shell, live evidence 71.0.1 and external evidence 68.16.4 modules. Legacy V2 Edge function ACTIVE revision 4, verify_jwt=true and source exactly preserved; V3 ACTIVE revision 1 and exact candidate source. No traffic switch or production rollback was performed; readiness only."
+      "status": "pending",
+      "evidence_reference": "Confirm current official active retained version and previous deployment readiness without switching traffic."
     }
   },
-  "operator_review_reference": "Operator explicitly approved official publication of this exact fingerprint in the activation conversation on 2027-01-01, with preservation of prior features and verified practice-source/direct-link documentation remaining separate; no invented link. Six field test checks recorded. Fingerprint inventory corrected to include two unchanged pre-existing tracked SQL files (no SQL execution or change to tested release contents). Their Git blobs match the exact approved preview and base."
+  "operator_review_reference": "Actual auth evidence recorded; candidate remains blocked until remaining checks and exact release approval."
 }
