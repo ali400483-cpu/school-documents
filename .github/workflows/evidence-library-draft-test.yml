@@ -1,0 +1,42 @@
+name: Evidence library isolated verification
+on:
+  push:
+    branches: ['draft/evidence-library-reconciliation-20270102']
+    paths: ['docs/evidence-library/**', '.github/workflows/evidence-library-draft-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  draft-js:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test review-only catalog and source coverage
+        run: node --test docs/evidence-library/*.test.mjs
+  isolated-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: synthetic-fixture-library
+          POSTGRES_DB: fixture_library_v72
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -d fixture_library_v72 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify school reference scope and candidate plan mapping in disposable PostgreSQL
+        env:
+          PGPASSWORD: synthetic-fixture-library
+        run: |
+          if ! command -v psql >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-client; fi
+          psql -h localhost -p 5432 -U postgres -d fixture_library_v72 -v ON_ERROR_STOP=1 -f docs/evidence-library/backend-postgres-test.sql
