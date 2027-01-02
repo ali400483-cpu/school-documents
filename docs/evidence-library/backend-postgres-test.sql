@@ -60,3 +60,5 @@ RESET ROLE; UPDATE public.sd_members SET is_active=false WHERE school_id='000000
 SELECT public.fixture_expect_error('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000121','42501');
 RESET ROLE;
 \echo LIBRARY_SCOPE_FIXTURE_PASS
+
+\ir plan-handoff-postgres-test.sql
