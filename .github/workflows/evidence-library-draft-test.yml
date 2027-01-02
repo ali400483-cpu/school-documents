@@ -15,7 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test review-only catalog and source coverage
-        run: node --test docs/evidence-library/*.test.mjs
+        run: node --test docs/evidence-library/*.test.mjs docs/evidence-library/v72-source-contract/*.test.mjs
   isolated-postgres:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
