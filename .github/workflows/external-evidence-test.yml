@@ -1,11 +1,19 @@
 name: External evidence verification
 on:
+  workflow_call:
+    inputs:
+      candidate_sha:
+        required: true
+        type: string
   pull_request:
     branches: [main]
     paths:
       - 'index.html'
       - 'external-evidence-v6816.mjs'
+      - 'live-evidence-v70.mjs'
+      - 'tests/live-evidence-v70.test.mjs'
       - 'supabase/functions/sd-external-match-v6816/**'
+      - 'supabase/functions/sd-external-match-v6816-v3/**'
       - 'tests/external-evidence*'
       - '.github/workflows/external-evidence-test.yml'
   push:
@@ -21,13 +29,18 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          ref: ${{ inputs.candidate_sha || github.sha }}
       - name: Unit checks
         run: |
           node --check external-evidence-v6816.mjs
           node --test tests/external-evidence.test.mjs
+          node --check live-evidence-v70.mjs
+          node --test tests/live-evidence-v70.test.mjs
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Browser workflow with synthetic files
-        run: node tests/external-evidence-browser.test.mjs
+        run: |
+          node tests/external-evidence-browser.test.mjs
+          node tests/external-evidence-drive-browser.test.mjs

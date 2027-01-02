@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "artifact_sha256": "4d6f59caab18ab2e13b4d6bb1b7b2c0e3d85bcd87f545827852bffc8c13e2051",
+  "environment": "authorized-preview",
+  "operator_review": "approved",
+  "checks": {
+    "fresh_login": {
+      "status": "passed",
+      "verified_at": "2027-01-02T11:08:02.000Z",
+      "evidence_reference": "Authorized operator followed instructions to sign in to the updated independent V72.2 worker in a fresh private browser window; screenshot confirmed the school administrator view. Exact negative QA-role check remains separate."
+    },
+    "existing_session": {
+      "status": "passed",
+      "verified_at": "2027-01-02T11:08:02.000Z",
+      "evidence_reference": "Operator confirmed the school administrator session persisted after instructed reload of the V72.2 preview. No operational session reset."
+    },
+    "recovery_delivery_and_link": {
+      "status": "passed",
+      "verified_at": "2027-01-02T11:17:42.796Z",
+      "evidence_reference": "Dedicated confirmed QA account with zero active school memberships. Operator verified actual email received, password changed, and subsequent login. Project Auth audit aggregates verified recovery requested at 11:15:24 UTC, password updated at 11:17:16 UTC, logout at 11:17:17 UTC and login at 11:17:42 UTC. Existing official recovery redirect intentionally remains unchanged. No credentials or recovery links retained."
+    },
+    "authorized_and_denied_roles": {
+      "status": "passed",
+      "verified_at": "2027-01-02T11:20:33.000Z",
+      "evidence_reference": "Operator supplied the authorized school administrator view and a second QA account denial screenshot after explicitly opening the independent V72.2 preview. The denial showed no general administrator role and zero active memberships; separate database aggregate confirmed the test account has zero active school memberships. No permissions altered."
+    },
+    "integrated_evidence_report": {
+      "status": "passed",
+      "verified_at": "2027-01-02T11:30:22.000Z",
+      "evidence_reference": "On V72.2 authorized preview operator opened the school-scoped live ethics report for the verified direct mapping to the follow-up criterion. Screenshot confirmed 45 teachers, 19 completed, 3 in progress, 23 not started, 26 remaining, completion 42.22 percent; all counts reconcile. Timestamp latest source 2027-01-02 14:29 Saudi time; report explicitly not yet nominated. Separate actual library preview and private Word document open were confirmed. No approval or plan change."
+    },
+    "rollback_readiness": {
+      "status": "passed",
+      "verified_at": "2027-01-02T11:34:36.000Z",
+      "evidence_reference": "Operator supplied official school-documents Cloudflare Deployments view. Current active version db9954e8 is Ready; c23be352, 3a647f3a, 6b575c31 and earlier versions retained and Ready. No traffic change or rollback performed. The same current active version had previously been independently verified as an immutable working baseline; retain it for rollback."
+    }
+  },
+  "operator_review_reference": "Operator explicitly approved official publication on 2027-01-02 after receiving the 8/8 regression and 6/6 actual verification summary, with preservation of previous work, documentation, and all-criteria availability requested. Published scope is the tested library, external folder/import, existing live reports and read-only program review; no final automatic program linking or unsupported live mapping claimed. Rollback baseline db9954e8 retained."
+}
