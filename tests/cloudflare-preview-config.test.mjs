@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const expected=["index.html","external-evidence-v6816.mjs","live-evidence-v70.mjs","v71-preview.html"].sort();
+const expected=["index.html","external-evidence-v6816.mjs","live-evidence-v70.mjs","v71-preview.html","v72-plan-review.mjs","docs/evidence-library/legacy-program-candidates.mjs"].sort();
 test('Worker preview configuration is static-only and keeps previews separate',()=>{
  const config=JSON.parse(readFileSync(join(root,'wrangler.jsonc'),'utf8'));
  assert.equal(config.name,"school-documents");

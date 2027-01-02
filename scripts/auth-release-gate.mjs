@@ -9,7 +9,7 @@ export const requiredChecks=Object.freeze([
 ]);
 const root=fileURLToPath(new URL('../',import.meta.url));
 export function releaseFingerprint(directory=root){
-  const assets=['index.html','live-evidence-v70.mjs','external-evidence-v6816.mjs','wrangler.jsonc','.assetsignore','v71-preview.html','supabase/functions/sd-external-match-v6816-v3/index.ts','supabase/functions/sd-external-match-v6816/index.ts'];
+  const assets=['index.html','live-evidence-v70.mjs','external-evidence-v6816.mjs','wrangler.jsonc','.assetsignore','v71-preview.html','v72-plan-review.mjs','docs/evidence-library/legacy-program-candidates.mjs','supabase/functions/sd-external-match-v6816-v3/index.ts','supabase/functions/sd-external-match-v6816/index.ts'];
   const database=readdirSync(resolve(directory,'database')).filter(v=>v.endsWith('.sql')).map(v=>'database/'+v);
   const h=createHash('sha256');
   for(const name of [...assets,...database].sort()){

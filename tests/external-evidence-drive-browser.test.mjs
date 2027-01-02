@@ -27,9 +27,9 @@ try{
  const context=await browser.newContext();
  // Test-only OAuth and API fixtures; never contact Google or store real tokens.
  await context.addInitScript(({scope})=>{
-  window.denyOAuth=true;window.oauthRequests=[];
+  window.denyOAuth=true;window.oauthMode='normal';window.oauthRequests=[];
   window.google={accounts:{oauth2:{
-   initTokenClient(opts){window.oauthRequests.push({scope:opts.scope,client_id:opts.client_id,include_granted_scopes:opts.include_granted_scopes});return {requestAccessToken(){queueMicrotask(()=>opts.callback(window.denyOAuth?{error:'access_denied'}:{access_token:'synthetic-drive-token',scope}));}};},
+   initTokenClient(opts){window.oauthRequests.push({scope:opts.scope,client_id:opts.client_id,include_granted_scopes:opts.include_granted_scopes});return {requestAccessToken(){if(window.oauthMode==='silent')return;if(window.oauthMode==='closed'){queueMicrotask(()=>opts.error_callback({type:'popup_closed'}));return;}if(window.oauthMode==='scope'){queueMicrotask(()=>opts.callback({error:'invalid_scope'}));return;}queueMicrotask(()=>opts.callback(window.denyOAuth?{error:'access_denied'}:{access_token:'synthetic-drive-token',scope}));}};},
    hasGrantedAllScopes:(r,s)=>r.scope===s
   }}};
  },{scope});
@@ -63,7 +63,15 @@ try{
  await page.getByPlaceholder('https://drive.google.com/drive/folders/…').fill('https://drive.google.com/drive/folders/'+root);
  await page.getByPlaceholder('…apps.googleusercontent.com').fill('synthetic-client.apps.googleusercontent.com');
  const add=page.getByRole('button',{name:'إضافة وربط المجلد',exact:true});
- await add.click();await page.getByRole('status').filter({hasText:'لم تُمنح صلاحية قراءة Drive'}).waitFor();
+ await page.clock.install();
+ await page.evaluate(()=>window.oauthMode='silent');await add.click();await page.getByRole('status').filter({hasText:'بانتظار موافقتك'}).waitFor();
+ await page.clock.fastForward(91000);await page.getByRole('status').filter({hasText:'انتهت مهلة تفويض Google'}).waitFor();
+ assert.equal(await add.isEnabled(),true,'silent OAuth must release controls');
+ await page.evaluate(()=>window.oauthMode='closed');await add.click();await page.getByRole('status').filter({hasText:'أُغلقت نافذة تفويض Google'}).waitFor();
+ assert.equal(await add.isEnabled(),true);
+ await page.evaluate(()=>window.oauthMode='scope');await add.click();await page.getByRole('status').filter({hasText:'drive.readonly'}).waitFor();
+ assert.equal(await add.isEnabled(),true);
+ await page.evaluate(()=>window.oauthMode='normal');await add.click();await page.getByRole('status').filter({hasText:'لم تُمنح صلاحية قراءة Drive'}).waitFor();
  assert.equal(requests.length,0);assert.equal(await page.evaluate(()=>window.testTables.sd_external_folders.length),0);
  await page.evaluate(()=>window.denyOAuth=false);await add.click();
  await page.waitForFunction(()=>window.testTables.sd_external_folders[0]?.last_sync_at);
@@ -73,7 +81,7 @@ try{
  assert.ok(requests.some(r=>r.page==='p2'));assert.ok(requests.some(r=>r.q?.includes(nested)));
  assert.match(await page.getByRole('status').textContent(),/1 مستبعد/);
  assert.equal(await page.evaluate(()=>Object.values(localStorage).includes('synthetic-drive-token')),false);
- assert.deepEqual(await page.evaluate(()=>window.oauthRequests.map(x=>[x.scope,x.include_granted_scopes])),[[scope,false],[scope,false]]);
+ assert.deepEqual(await page.evaluate(()=>window.oauthRequests.map(x=>[x.scope,x.include_granted_scopes])),Array.from({length:5},()=>[scope,false]));
  await page.locator('input[webkitdirectory]').setInputFiles(local);
  await page.getByRole('button',{name:'إضافة المجلد المحلي'}).click();
  await page.waitForFunction(()=>window.testTables.sd_external_folders.length===2&&window.testTables.sd_external_folders.every(f=>f.last_sync_at));
@@ -95,5 +103,5 @@ try{
  assert.equal(await page.evaluate(()=>JSON.stringify(window.testTables.sd_evidence[0])),saved,'approved snapshot preserved after source deletion');
  assert.equal(requests.filter(r=>r.path.includes('drivefile')).length,downloads,'unchanged Drive files not downloaded again');
  assert.deepEqual(violations,[]);assert.deepEqual(errors,[]);
- console.log('PASS: synthetic OAuth denial, read-only API, nested/paginated Drive import, unsupported exclusion, local/Drive dedup, explicit approval and preservation after sync');
+ console.log('PASS: synthetic OAuth timeout, popup closure, invalid scope, denial, read-only API, nested/paginated Drive import, unsupported exclusion, local/Drive dedup, explicit approval and preservation after sync');
 }finally{await browser?.close();await new Promise(r=>server.close(r));await fs.rm(tmp,{recursive:true,force:true});}

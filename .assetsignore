@@ -3,3 +3,9 @@
 !/external-evidence-v6816.mjs
 !/live-evidence-v70.mjs
 !/v71-preview.html
+!/v72-plan-review.mjs
+!/docs/
+/docs/*
+!/docs/evidence-library/
+/docs/evidence-library/*
+!/docs/evidence-library/legacy-program-candidates.mjs
