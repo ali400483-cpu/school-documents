@@ -1,0 +1,709 @@
+{
+  "version": "0.1.1",
+  "status": "partial_unverified_conversation_snapshot",
+  "companion": "2027-01-01-preservation.json",
+  "sources": [
+    "تمكين",
+    "الخطة التشغيلية",
+    "اجتاز",
+    "التقويم التربوي",
+    "منصة ولي الأمر",
+    "منصة المبادرات",
+    "المجلدات المحلية",
+    "Google Drive",
+    "دليل المعايير",
+    "الإشراف اليومي",
+    "تمكين LIVE",
+    "التوجيه التربوي",
+    "التطوير المهني",
+    "الموارد البشرية"
+  ],
+  "entries": [
+    {
+      "id": "1.1",
+      "proposal": "نسخة معتمدة وسجل تحديثات",
+      "status": "draft"
+    },
+    {
+      "id": "1.2",
+      "proposal": "تقرير الأهداف والمستهدفات",
+      "status": "draft"
+    },
+    {
+      "id": "1.3",
+      "proposal": "بطاقات المبادرات ومخرجاتها",
+      "status": "draft"
+    },
+    {
+      "id": "1.4",
+      "proposal": "متابعة المستهدفات",
+      "status": "draft"
+    },
+    {
+      "id": "1.5",
+      "proposal": "محاضر ومقترحات المعلمين",
+      "status": "draft"
+    },
+    {
+      "id": "1.6",
+      "proposal": "تقارير التحسين والاستدامة",
+      "status": "draft"
+    },
+    {
+      "id": "1.7",
+      "proposal": "نسبة مشاركة الكادر الفعلية",
+      "status": "draft"
+    },
+    {
+      "id": "2.1",
+      "proposal": "تقرير تقدم البرامج",
+      "status": "draft"
+    },
+    {
+      "id": "2.2",
+      "proposal": "لوحة متابعة رقمية",
+      "status": "draft"
+    },
+    {
+      "id": "2.3",
+      "proposal": "سجل المسؤوليات",
+      "status": "draft"
+    },
+    {
+      "id": "2.4",
+      "proposal": "مقارنة المخطط والفعلي",
+      "status": "draft"
+    },
+    {
+      "id": "2.5",
+      "proposal": "نتائج الاستبانات",
+      "status": "draft"
+    },
+    {
+      "id": "3.1",
+      "proposal": "ربط الاحتياجات بالإجراءات",
+      "status": "draft"
+    },
+    {
+      "id": "3.2",
+      "proposal": "مطابقة البرامج والمستهدفات",
+      "status": "draft"
+    },
+    {
+      "id": "3.3",
+      "proposal": "بطاقات المبادرات",
+      "status": "draft"
+    },
+    {
+      "id": "3.4",
+      "proposal": "محاضر وسجل تعديلات",
+      "status": "draft"
+    },
+    {
+      "id": "3.5",
+      "proposal": "متابعة المستهدفات",
+      "status": "draft"
+    },
+    {
+      "id": "3.6",
+      "proposal": "سجل الاحتياجات المستجدة",
+      "status": "draft"
+    },
+    {
+      "id": "4.1",
+      "proposal": "تقارير المناسبات",
+      "status": "draft"
+    },
+    {
+      "id": "4.2",
+      "proposal": "الأنشطة والتطوع",
+      "status": "draft"
+    },
+    {
+      "id": "4.3",
+      "proposal": "المشروعات الطلابية",
+      "status": "draft"
+    },
+    {
+      "id": "4.4",
+      "proposal": "قياس الأثر",
+      "status": "draft"
+    },
+    {
+      "id": "4.5",
+      "proposal": "تقارير المعارض",
+      "status": "draft"
+    },
+    {
+      "id": "5.1",
+      "proposal": "ورش واجتماعات",
+      "status": "draft"
+    },
+    {
+      "id": "5.2",
+      "proposal": "الممارسات وعدالة توزيع المهام",
+      "status": "draft"
+    },
+    {
+      "id": "5.3",
+      "proposal": "الإجراءات النظامية",
+      "status": "draft"
+    },
+    {
+      "id": "5.4",
+      "proposal": "تقارير دورية",
+      "status": "draft"
+    },
+    {
+      "id": "5.5",
+      "proposal": "سجل وشهادات التكريم",
+      "status": "draft"
+    },
+    {
+      "id": "5.6",
+      "proposal": "نسبة الالتزام الفعلي ورابط الممارسة",
+      "status": "draft"
+    },
+    {
+      "id": "6.1",
+      "proposal": "سجل الرصد المبكر",
+      "status": "draft"
+    },
+    {
+      "id": "6.2",
+      "proposal": "خطة الوقاية",
+      "status": "draft"
+    },
+    {
+      "id": "6.3",
+      "proposal": "متابعة الخطط العلاجية",
+      "status": "draft"
+    },
+    {
+      "id": "6.4",
+      "proposal": "المبادرات",
+      "status": "draft"
+    },
+    {
+      "id": "6.5",
+      "proposal": "مقارنة قبل وبعد",
+      "status": "draft"
+    },
+    {
+      "id": "8.1",
+      "proposal": "التوعية والمشاركة",
+      "status": "draft"
+    },
+    {
+      "id": "8.2",
+      "proposal": "سجل القدرات",
+      "status": "draft"
+    },
+    {
+      "id": "8.3",
+      "proposal": "البرامج الإثرائية",
+      "status": "draft"
+    },
+    {
+      "id": "8.4",
+      "proposal": "ملفات الإنجاز",
+      "status": "draft"
+    },
+    {
+      "id": "8.5",
+      "proposal": "المشروعات والمسابقات بإشراف المعلم",
+      "status": "draft"
+    },
+    {
+      "id": "8.6",
+      "proposal": "تطور المهارات",
+      "status": "draft"
+    },
+    {
+      "id": "9.1",
+      "proposal": "اللقاءات",
+      "status": "draft"
+    },
+    {
+      "id": "9.2",
+      "proposal": "التقويم التربوي وتقارير ولي الأمر",
+      "status": "draft"
+    },
+    {
+      "id": "9.3",
+      "proposal": "سجل مشاركة الأسرة",
+      "status": "draft"
+    },
+    {
+      "id": "9.4",
+      "proposal": "الاستبانات والمقترحات",
+      "status": "draft"
+    },
+    {
+      "id": "9.5",
+      "proposal": "القنوات واللقاءات",
+      "status": "draft"
+    },
+    {
+      "id": "10.1",
+      "proposal": "البرامج التحضيرية",
+      "status": "draft"
+    },
+    {
+      "id": "10.2",
+      "proposal": "إحصائية الرخص",
+      "status": "draft"
+    },
+    {
+      "id": "10.3",
+      "proposal": "الرخص الموثقة متقدم",
+      "status": "draft"
+    },
+    {
+      "id": "10.4",
+      "proposal": "الرخص الموثقة خبير",
+      "status": "draft"
+    },
+    {
+      "id": "10.5",
+      "proposal": "الدعم والتحفيز",
+      "status": "draft"
+    },
+    {
+      "id": "10.6",
+      "proposal": "الإجراءات",
+      "status": "draft"
+    },
+    {
+      "id": "10.7",
+      "proposal": "تقدم المعلمين",
+      "status": "draft"
+    },
+    {
+      "id": "12.1",
+      "proposal": "مطابقة البيانات",
+      "status": "draft"
+    },
+    {
+      "id": "12.2",
+      "proposal": "المسؤوليات",
+      "status": "draft"
+    },
+    {
+      "id": "12.3",
+      "proposal": "القرارات المبنية على البيانات",
+      "status": "draft"
+    },
+    {
+      "id": "12.4",
+      "proposal": "سجل التحديثات",
+      "status": "draft"
+    },
+    {
+      "id": "12.5",
+      "proposal": "الصلاحيات والنسخ الاحتياطي",
+      "status": "draft"
+    },
+    {
+      "id": "13.1",
+      "proposal": "قرارات التشكيل",
+      "status": "draft"
+    },
+    {
+      "id": "13.2",
+      "proposal": "تقرير التنفيذ",
+      "status": "draft"
+    },
+    {
+      "id": "13.3",
+      "proposal": "مشاركة أصحاب المصلحة",
+      "status": "draft"
+    },
+    {
+      "id": "13.4",
+      "proposal": "التحقق من النتائج",
+      "status": "draft"
+    },
+    {
+      "id": "13.5",
+      "proposal": "الورش",
+      "status": "draft"
+    },
+    {
+      "id": "13.6",
+      "proposal": "المحاضر",
+      "status": "draft"
+    },
+    {
+      "id": "14.1",
+      "proposal": "اجتاز تحليل الاختبارات والمراجعات والمهارات",
+      "status": "draft"
+    },
+    {
+      "id": "14.2",
+      "proposal": "خطة التحسين",
+      "status": "draft"
+    },
+    {
+      "id": "14.3",
+      "proposal": "لوحة الأهداف",
+      "status": "draft"
+    },
+    {
+      "id": "14.4",
+      "proposal": "تحقق المستهدفات",
+      "status": "draft"
+    },
+    {
+      "id": "14.5",
+      "proposal": "معلق للتدقيق",
+      "status": "pending_reference"
+    },
+    {
+      "id": "15.1",
+      "proposal": "إجراءات الحماية",
+      "status": "draft"
+    },
+    {
+      "id": "15.2",
+      "proposal": "اللقاءات",
+      "status": "draft"
+    },
+    {
+      "id": "15.3",
+      "proposal": "منصة المبادرات والمخرجات والأثر",
+      "status": "draft"
+    },
+    {
+      "id": "15.4",
+      "proposal": "دليل التواصل",
+      "status": "draft"
+    },
+    {
+      "id": "15.5",
+      "proposal": "الخطة قسم التوجيه التربوي",
+      "status": "draft"
+    },
+    {
+      "id": "15.6",
+      "proposal": "المقترحات",
+      "status": "draft"
+    },
+    {
+      "id": "15.7",
+      "proposal": "الاستبانات",
+      "status": "draft"
+    },
+    {
+      "id": "16.1",
+      "proposal": "الإشراف والسلامة",
+      "status": "draft"
+    },
+    {
+      "id": "16.2",
+      "proposal": "البرامج الوقائية",
+      "status": "draft"
+    },
+    {
+      "id": "16.3",
+      "proposal": "متابعة إرشادية مجمعة",
+      "status": "draft"
+    },
+    {
+      "id": "16.4",
+      "proposal": "قياس الأثر",
+      "status": "draft"
+    },
+    {
+      "id": "16.5",
+      "proposal": "المهارات والتطوع",
+      "status": "draft"
+    },
+    {
+      "id": "16.6",
+      "proposal": "المشاركة والرضا",
+      "status": "draft"
+    },
+    {
+      "id": "17.1",
+      "proposal": "مقارنة تنفيذ المنهج بالخطة",
+      "status": "draft"
+    },
+    {
+      "id": "17.2",
+      "proposal": "الحصص التعويضية",
+      "status": "draft"
+    },
+    {
+      "id": "17.3",
+      "proposal": "المشروعات",
+      "status": "draft"
+    },
+    {
+      "id": "17.4",
+      "proposal": "نسبة تنفيذ المنهج ورابط الممارسة في حساب المعلم",
+      "status": "draft"
+    },
+    {
+      "id": "17.5",
+      "proposal": "لوحة الإنجاز",
+      "status": "draft"
+    },
+    {
+      "id": "17.6",
+      "proposal": "توظيف المصادر",
+      "status": "draft"
+    },
+    {
+      "id": "17.7",
+      "proposal": "الإتقان والفجوات",
+      "status": "draft"
+    },
+    {
+      "id": "18.1",
+      "proposal": "التحصيل والفجوات",
+      "status": "draft"
+    },
+    {
+      "id": "18.2",
+      "proposal": "المسابقات والمشروعات",
+      "status": "draft"
+    },
+    {
+      "id": "18.3",
+      "proposal": "قرارات التحسين",
+      "status": "draft"
+    },
+    {
+      "id": "18.4",
+      "proposal": "قبل وبعد",
+      "status": "draft"
+    },
+    {
+      "id": "18.5",
+      "proposal": "خطط المهارات",
+      "status": "draft"
+    },
+    {
+      "id": "18.6",
+      "proposal": "مستويات الطلاب",
+      "status": "draft"
+    },
+    {
+      "id": "19.1",
+      "proposal": "الاختبارات والمهام",
+      "status": "draft"
+    },
+    {
+      "id": "19.2",
+      "proposal": "الإتقان",
+      "status": "draft"
+    },
+    {
+      "id": "19.3",
+      "proposal": "ذاتي وأقران",
+      "status": "draft"
+    },
+    {
+      "id": "19.4",
+      "proposal": "الاختبارات القبلية",
+      "status": "draft"
+    },
+    {
+      "id": "19.5",
+      "proposal": "التقويم التفاعلي",
+      "status": "draft"
+    },
+    {
+      "id": "19.6",
+      "proposal": "التقدم والتغذية الراجعة",
+      "status": "draft"
+    },
+    {
+      "id": "19.7",
+      "proposal": "النتائج النهائية",
+      "status": "draft"
+    },
+    {
+      "id": "20.1",
+      "proposal": "المشاركات والساعات",
+      "status": "draft"
+    },
+    {
+      "id": "20.2",
+      "proposal": "المشاركة حسب الفئات",
+      "status": "draft"
+    },
+    {
+      "id": "20.3",
+      "proposal": "مجالات التطوع",
+      "status": "draft"
+    },
+    {
+      "id": "20.4",
+      "proposal": "اللقاءات",
+      "status": "draft"
+    },
+    {
+      "id": "20.5",
+      "proposal": "الإنجاز والدعم",
+      "status": "draft"
+    },
+    {
+      "id": "20.6",
+      "proposal": "التكريم",
+      "status": "draft"
+    },
+    {
+      "id": "21.1",
+      "proposal": "الإقرار بالاطلاع",
+      "status": "draft"
+    },
+    {
+      "id": "21.2",
+      "proposal": "المتابعة السلوكية",
+      "status": "draft"
+    },
+    {
+      "id": "21.3",
+      "proposal": "متابعة الطلاب في حصص تمكين",
+      "status": "draft"
+    },
+    {
+      "id": "21.4",
+      "proposal": "التوعية",
+      "status": "draft"
+    },
+    {
+      "id": "21.5",
+      "proposal": "المبادرات والتواصل الأسري",
+      "status": "draft"
+    },
+    {
+      "id": "21.6",
+      "proposal": "الأنشطة والتطوع",
+      "status": "draft"
+    },
+    {
+      "id": "22.1",
+      "proposal": "مطابقة المبنى",
+      "status": "draft"
+    },
+    {
+      "id": "22.2",
+      "proposal": "تقارير الخدمات",
+      "status": "draft"
+    },
+    {
+      "id": "22.3",
+      "proposal": "شهادة سارية",
+      "status": "draft"
+    },
+    {
+      "id": "22.4",
+      "proposal": "جاهزية المرافق",
+      "status": "draft"
+    },
+    {
+      "id": "22.5",
+      "proposal": "الصيانة والرضا",
+      "status": "draft"
+    },
+    {
+      "id": "23.1",
+      "proposal": "شهادة السلامة",
+      "status": "draft"
+    },
+    {
+      "id": "23.2",
+      "proposal": "معالجة الملاحظات",
+      "status": "draft"
+    },
+    {
+      "id": "23.3",
+      "proposal": "الفحص",
+      "status": "draft"
+    },
+    {
+      "id": "23.4",
+      "proposal": "سجل الأعطال",
+      "status": "draft"
+    },
+    {
+      "id": "staff-teaching.1",
+      "proposal": "المؤهلات",
+      "status": "draft"
+    },
+    {
+      "id": "staff-teaching.2",
+      "proposal": "إجراءات الاستقطاب",
+      "status": "draft"
+    },
+    {
+      "id": "staff-teaching.3",
+      "proposal": "التكريم والاستبقاء",
+      "status": "draft"
+    },
+    {
+      "id": "staff-teaching.4",
+      "proposal": "سجل التوظيف",
+      "status": "draft"
+    },
+    {
+      "id": "staff-teaching.5",
+      "proposal": "توافق المواد",
+      "status": "draft"
+    },
+    {
+      "id": "staff-teaching.6",
+      "proposal": "توافق التكليفات",
+      "status": "draft"
+    },
+    {
+      "id": "staff-teaching.7",
+      "proposal": "تغطية الاحتياج",
+      "status": "draft"
+    },
+    {
+      "id": "staff-admin.1",
+      "proposal": "إجراءات الاستقطاب",
+      "status": "draft"
+    },
+    {
+      "id": "staff-admin.2",
+      "proposal": "الإعلانات",
+      "status": "draft"
+    },
+    {
+      "id": "staff-admin.3",
+      "proposal": "تناسب الكادر",
+      "status": "draft"
+    },
+    {
+      "id": "staff-admin.4",
+      "proposal": "تغطية المهام",
+      "status": "draft"
+    },
+    {
+      "id": "staff-admin.5",
+      "proposal": "التطوير والتحفيز",
+      "status": "draft"
+    },
+    {
+      "id": "staff-admin.6",
+      "proposal": "توافق التخصصات",
+      "status": "draft"
+    },
+    {
+      "id": "staff-admin.7",
+      "proposal": "المؤهلات والخبرات",
+      "status": "draft"
+    },
+    {
+      "id": "staff-admin.8",
+      "proposal": "الاستبقاء حيث ينطبق",
+      "status": "draft"
+    }
+  ],
+  "notes": "مصادر عامة متاحة للبحث وليست ربطا مثبتا لكل عنصر. المعرفات مؤقتة حتى تدقيق الدليل."
+}
