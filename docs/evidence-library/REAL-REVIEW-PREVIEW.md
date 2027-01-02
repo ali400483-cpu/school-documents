@@ -28,3 +28,9 @@ No actual authenticated browser test or production deployment is performed
 by the fixture tests; school admin must open the real preview and review
 source content. The SQL reverse handoff remains fixture-only, so this
 preview does not actually approve or deliver evidence into the plan.
+
+## V72.2 library review
+- All unique imported files in active, authorized school folders are browsable; status, source name, saved criterion classification explanation, search, source and status filters, and pagination are available. Existing criterion documents remain visible. No numeric evaluation of plan or program; selection is temporary.
+- Classification uses only current saved assessment revision and existing engine, not title-only inference or a new program-specific matcher. A partial read cannot prove implementation.
+- Explicit private preview revalidates school authorization, folder and exact file revision; requests a five-minute signed link to the same private object only. Registered criterion documents still open from existing attachments. No new OAuth origin, data writes, import, reanalysis, or publish.
+- Updated browser fixture and unit tests use synthetic data. Official deployments unchanged.
