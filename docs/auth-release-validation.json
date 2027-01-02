@@ -20,17 +20,20 @@
       "evidence_reference": "Dedicated confirmed QA account with zero active school memberships. Operator verified actual email received, password changed, and subsequent login. Project Auth audit aggregates verified recovery requested at 11:15:24 UTC, password updated at 11:17:16 UTC, logout at 11:17:17 UTC and login at 11:17:42 UTC. Existing official recovery redirect intentionally remains unchanged. No credentials or recovery links retained."
     },
     "authorized_and_denied_roles": {
-      "status": "pending",
-      "evidence_reference": "Positive school administrator preview tested. QA account screenshot shows denial, no admin role and zero active memberships; official recovery redirection means negative claim must be reconfirmed directly on exact independent V72.2 preview."
+      "status": "passed",
+      "verified_at": "2027-01-02T11:20:33.000Z",
+      "evidence_reference": "Operator supplied the authorized school administrator view and a second QA account denial screenshot after explicitly opening the independent V72.2 preview. The denial showed no general administrator role and zero active memberships; separate database aggregate confirmed the test account has zero active school memberships. No permissions altered."
     },
     "integrated_evidence_report": {
-      "status": "pending",
-      "evidence_reference": "Updated preview library returned real authorized results and operator opened a private original document in Word. Live Tamkeen report check still pending on exact candidate."
+      "status": "passed",
+      "verified_at": "2027-01-02T11:30:22.000Z",
+      "evidence_reference": "On V72.2 authorized preview operator opened the school-scoped live ethics report for the verified direct mapping to the follow-up criterion. Screenshot confirmed 45 teachers, 19 completed, 3 in progress, 23 not started, 26 remaining, completion 42.22 percent; all counts reconcile. Timestamp latest source 2027-01-02 14:29 Saudi time; report explicitly not yet nominated. Separate actual library preview and private Word document open were confirmed. No approval or plan change."
     },
     "rollback_readiness": {
-      "status": "pending",
-      "evidence_reference": "Confirm current official active retained version and previous deployment readiness without switching traffic."
+      "status": "passed",
+      "verified_at": "2027-01-02T11:34:36.000Z",
+      "evidence_reference": "Operator supplied official school-documents Cloudflare Deployments view. Current active version db9954e8 is Ready; c23be352, 3a647f3a, 6b575c31 and earlier versions retained and Ready. No traffic change or rollback performed. The same current active version had previously been independently verified as an immutable working baseline; retain it for rollback."
     }
   },
-  "operator_review_reference": "Actual auth evidence recorded; candidate remains blocked until remaining checks and exact release approval."
+  "operator_review_reference": "All six real checks recorded. Exact V72.2 production publication requires explicit final operator approval; no deployment or merge performed."
 }
