@@ -93,15 +93,37 @@ async function extract(file,report=()=>{}){
  }catch(e){if(e instanceof ImportPaused)throw e;partial=true;}
  return {pages,index_state:pages.length?(partial?'partial':'read'):'unreadable'};
 }
-async function loadScript(src){if([...document.scripts].some(s=>s.src===src)&&window.google?.accounts?.oauth2)return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=resolve;s.onerror=()=>reject(Error('تعذر تحميل خدمة Google'));document.head.append(s);});}
+let googleScriptPending;
+async function loadScript(src){
+ if(window.google?.accounts?.oauth2)return;
+ if(!googleScriptPending)googleScriptPending=new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src=src;s.async=true;
+  const fail=message=>{clearTimeout(timer);s.onload=s.onerror=null;s.remove();reject(Error(message));};
+  const timer=setTimeout(()=>fail('انتهت مهلة تحميل خدمة Google. تحقق من الاتصال ثم حاول مجددًا.'),15000);
+  s.onload=()=>{if(!window.google?.accounts?.oauth2){fail('لم تكتمل تهيئة خدمة Google. أعد المحاولة.');return;}clearTimeout(timer);resolve();};
+  s.onerror=()=>fail('تعذر تحميل خدمة Google. تحقق من الاتصال ثم حاول مجددًا.');
+  document.head.append(s);
+ }).finally(()=>{googleScriptPending=null;});
+ return googleScriptPending;
+}
 const GOOGLE_SCOPE='https://www.googleapis.com/auth/drive.readonly';
 async function getDriveToken(clientId){
  if(!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(clientId))throw Error('أدخل معرّف OAuth Client ID المعتمد للمنصة (ليس كلمة مرور أو مفتاحًا سريًا).');
  if(!window.google?.accounts?.oauth2)await loadScript('https://accounts.google.com/gsi/client');
  return new Promise((resolve,reject)=>{
-  const api=window.google.accounts.oauth2;
-  const client=api.initTokenClient({client_id:clientId,scope:GOOGLE_SCOPE,include_granted_scopes:false,callback:r=>{if(r.error||!r.access_token||!api.hasGrantedAllScopes(r,GOOGLE_SCOPE))reject(Error('لم تُمنح صلاحية قراءة Drive'));else resolve(r.access_token);},error_callback:()=>reject(Error('أغلق تسجيل الدخول أو تعذر الاتصال بـ Google'))});
-  client.requestAccessToken({prompt:'consent'});
+  const api=window.google.accounts.oauth2;let done=false;
+  const finish=(error,token)=>{if(done)return;done=true;clearTimeout(timer);if(error)reject(Error(error));else resolve(token);};
+  const timer=setTimeout(()=>finish('انتهت مهلة تفويض Google (90 ثانية). أغلق نافذة التفويض القديمة وأعد المحاولة.'),90000);
+  try{
+   const client=api.initTokenClient({client_id:clientId,scope:GOOGLE_SCOPE,include_granted_scopes:false,callback:r=>{
+    if(done)return;
+    if(r?.error==='access_denied')finish('لم تُمنح صلاحية قراءة Drive');
+    else if(r?.error==='invalid_scope'||r?.error==='unauthorized_client')finish('تعذر تفويض قراءة Drive. تحقق من إعدادات OAuth وصلاحية drive.readonly.');
+    else if(r?.error||!r?.access_token||!api.hasGrantedAllScopes(r,GOOGLE_SCOPE))finish('لم تُمنح صلاحية قراءة Drive');
+    else finish(null,r.access_token);
+   },error_callback:e=>finish(e?.type==='popup_closed'?'أُغلقت نافذة تفويض Google. يمكنك إعادة المحاولة.':e?.type==='popup_failed_to_open'?'تعذر فتح نافذة Google. تحقق من السماح بالنوافذ المنبثقة.':'تعذر الاتصال بـ Google. حاول مجددًا.')});
+   client.requestAccessToken({prompt:'consent'});
+  }catch{finish('تعذر بدء تفويض Google. تحقق من إعدادات OAuth ثم أعد المحاولة.');}
  });
 }
 async function driveFetch(path,token,params={}){
@@ -109,12 +131,12 @@ async function driveFetch(path,token,params={}){
  const r=await fetch(u,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(60000)});
  if(!r.ok)throw Error(r.status===401?'انتهت صلاحية Google، أعد الاتصال.':r.status===403?'لا توجد صلاحية قراءة أو تنزيل الملف من Drive.':'تعذر قراءة Drive ('+r.status+').');return r;
 }
-async function listDrive(root,token){
+async function listDrive(root,token,onProgress=()=>{}){
  const rootInfo=await (await driveFetch('files/'+root,token,{fields:'id,name,mimeType,trashed',supportsAllDrives:'true'})).json();
  if(rootInfo.trashed||rootInfo.mimeType!=='application/vnd.google-apps.folder')throw Error('الرابط لا يشير إلى مجلد Drive متاح.');
  const out=[],queue=[{id:root,path:[],depth:0}],seen=new Set();let skipped=0;
  while(queue.length){const f=queue.shift();if(seen.has(f.id))continue;seen.add(f.id);if(f.depth>30||seen.size>1000)throw Error('هيكل المجلد كبير جدًا؛ قسّمه إلى مجلدات أصغر.');
-  let next;do{const q={q:"'"+f.id+"' in parents and trashed = false",fields:'nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum)',pageSize:'1000',supportsAllDrives:'true',includeItemsFromAllDrives:'true'};if(next)q.pageToken=next;const result=await(await driveFetch('files',token,q)).json();next=result.nextPageToken;
+  let next;do{const q={q:"'"+f.id+"' in parents and trashed = false",fields:'nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum)',pageSize:'1000',supportsAllDrives:'true',includeItemsFromAllDrives:'true'};if(next)q.pageToken=next;onProgress(seen.size,out.length);const result=await(await driveFetch('files',token,q)).json();next=result.nextPageToken;
    for(const x of result.files||[]){if(!/^[A-Za-z0-9_-]{10,180}$/.test(x.id)){skipped++;continue;}const name=x.name.replace(/[\/\u0000]/g,'_');if(x.mimeType==='application/vnd.google-apps.folder'){queue.push({id:x.id,path:[...f.path,name],depth:f.depth+1});continue;}
     if(/^application\/vnd\.google-apps\.(document|spreadsheet|presentation)$/.test(x.mimeType)){x.exportPdf=true;x.name=name+'.pdf';}else{x.name=name;if(!ALLOWED.test(name)){skipped++;continue;}}
     if(Number(x.size||0)>MAX_BYTES){skipped++;continue;}out.push({...x,path:[...f.path,x.name].join('/')});if(out.length>2000)throw Error('المجلد يحتوي أكثر من 2000 ملف مدعوم؛ قسّمه إلى مجلدات.');
@@ -213,12 +235,13 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
  }));
  const driveBox=dom('details',manage);dom('summary',driveBox,'إضافة مجلد Google Drive');driveBox.addEventListener('toggle',()=>{if(driveBox.open&&!window.google?.accounts?.oauth2)void loadScript('https://accounts.google.com/gsi/client').catch(()=>{});},{once:true});const driveUrl=field(driveBox,'رابط المجلد','url');driveUrl.placeholder='https://drive.google.com/drive/folders/…';const clientId=field(driveBox,'معرّف OAuth المعتمد للمنصة (Client ID)');clientId.placeholder='…apps.googleusercontent.com';clientId.value=clientIdDefault||localStorage.getItem('sd-drive-client-id:'+schoolId)||'';
  meta(driveBox,'يتطلب إعداد Google Drive API وOAuth لتطبيق الويب. يُستخدم تصريح قراءة مؤقت من حساب Google، ولا تحفظ المنصة الرمز. لا تجعل المجلد عامًا. تتم المزامنة بإذن المستخدم عند الطلب.');
- button(driveBox,'إضافة وربط المجلد',()=>work(async()=>{const id=driveFolderId(driveUrl.value);if(!id)throw Error('أدخل رابط مجلد Google Drive صالحًا.');if(!name.value.trim())throw Error('أدخل اسم المجلد.');const token=await tokenForDrive();const listing=await listDrive(id,token);const prior=folders.find(f=>f.kind==='drive'&&f.drive_id===id&&!f.last_sync_at);const folder=prior||check(await db.from(FOLDERS).insert({name:name.value.trim(),kind:'drive',drive_id:id,school_id:schoolId,created_by:userId}).select().single());await importFiles(folder,listing.out.map(x=>({path:x.path,drive:x})),token,listing.skipped,!!prior);driveUrl.value='';name.value='';await draw();}));
+ button(driveBox,'إضافة وربط المجلد',()=>work(async()=>{const id=driveFolderId(driveUrl.value);if(!id)throw Error('أدخل رابط مجلد Google Drive صالحًا.');if(!name.value.trim())throw Error('أدخل اسم المجلد.');const token=await tokenForDrive();const listing=await listDriveForImport(id,token);const prior=folders.find(f=>f.kind==='drive'&&f.drive_id===id&&!f.last_sync_at);const folder=prior||check(await db.from(FOLDERS).insert({name:name.value.trim(),kind:'drive',drive_id:id,school_id:schoolId,created_by:userId}).select().single());await importFiles(folder,listing.out.map(x=>({path:x.path,drive:x})),token,listing.skipped,!!prior);driveUrl.value='';name.value='';await draw();}));
  meta(body,'يقوم الفهرس بقراءة النص من المحتوى. الملفات والصور نفسها لا ترسل إلى نموذج الذكاء؛ تُرسل فقط خصائص تعليمية منضبطة وعبارات واردة في المؤشر العام. الدرجات تقديرية داخلية ولا تثبت تحقق المؤشر.');
  const collections=panel(body);const pick=element?panel(body):null;if(pick){pick.classList.add('sd-external-pick');body.insertBefore(pick,manage);}let busy=false,stopRequested=false,folders=[],files=[],results=new Map(),selected=new Set(),selectedSource=new Map(),pickerFolder='',pickerQuery='',pickerOthers=true;const continuations=new Map();
  d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>{d.remove();void releaseOCR();if(afterClose)void Promise.resolve().then(afterClose).catch(()=>{});},{once:true});d.showModal();
  async function work(fn){if(busy||!d.open)return;busy=true;stopRequested=false;const controls=[...d.querySelectorAll('button,input,select')];const prior=controls.map(n=>n.disabled);controls.forEach(n=>n.disabled=true);status.textContent='جارٍ تنفيذ الطلب…';await pause();try{await fn();if(status.textContent==='جارٍ تنفيذ الطلب…')status.textContent='جاهز — اختر مجلدًا أو تابع العمل.';}catch(e){status.textContent=e?.message||String(e);}finally{bar.hidden=true;stop.hidden=true;stopRequested=false;busy=false;controls.forEach((n,i)=>{if(n.isConnected)n.disabled=prior[i];});close.disabled=false;await releaseOCR();}}
- async function tokenForDrive(){const value=clientId.value.trim();const t=await getDriveToken(value);localStorage.setItem('sd-drive-client-id:'+schoolId,value);return t;}
+ async function tokenForDrive(){const value=clientId.value.trim();status.textContent='بانتظار موافقتك في نافذة Google — أكمل التفويض أو أغلق النافذة.';const t=await getDriveToken(value);localStorage.setItem('sd-drive-client-id:'+schoolId,value);return t;}
+ async function listDriveForImport(id,token){status.textContent='تم التفويض. جارٍ التحقق من مجلد Drive…';return listDrive(id,token,(folders,files)=>{status.textContent='جارٍ قراءة بنية Drive — '+folders+' مجلد، '+files+' ملف مدعوم حتى الآن…';});}
  async function importFiles(folder,items,token=null,skipped=0,resume=false,carry=null){
   const state=carry||{items,offset:0,resume,skipped,errors:0,seen:new Set()};
   // Keep a stable in-memory queue for the current dialog. After reload, reselect the same
@@ -313,7 +336,7 @@ export async function openExternalEvidence({db,schoolId,userId,element,goBack,af
    if(element&&a.length)button(item,'اختيار شواهد من هذا المجلد',()=>work(async()=>{pickerFolder=f.id;pickerQuery='';pickerOthers=true;await drawPicker();pick.scrollIntoView({block:'start',behavior:'auto'});}));
    const pending=continuations.get(f.id);
    if(pending){meta(item,'المتبقي في المجلد: '+(pending.items.length-pending.offset)+' ملف.');button(item,'استكمال الدفعة التالية',()=>work(async()=>{const token=f.kind==='drive'?await tokenForDrive():null;await importFiles(f,pending.items,token,0,pending.resume,pending);await draw();}));}
-   else if(f.kind==='drive')button(item,f.last_sync_at?'تحديث من Drive':'استكمال استيراد Drive',()=>work(async()=>{const token=await tokenForDrive(),listing=await listDrive(f.drive_id,token);await importFiles(f,listing.out.map(x=>({path:x.path,drive:x})),token,listing.skipped,!f.last_sync_at);await draw();}));
+   else if(f.kind==='drive')button(item,f.last_sync_at?'تحديث من Drive':'استكمال استيراد Drive',()=>work(async()=>{const token=await tokenForDrive(),listing=await listDriveForImport(f.drive_id,token);await importFiles(f,listing.out.map(x=>({path:x.path,drive:x})),token,listing.skipped,!f.last_sync_at);await draw();}));
    else{const inp=field(item,'إعادة اختيار المجلد نفسه لتحديثه','file');inp.setAttribute('webkitdirectory','');inp.multiple=true;button(item,f.last_sync_at?'تحديث الملفات':'استكمال استيراد المجلد',()=>work(async()=>{const a=[...inp.files];if(!a.length)throw Error('اختر المجلد أولًا.');if(!confirm('هل اخترت المجلد الأصلي نفسه بالكامل؟ لا تحذف الشواهد المرتبطة سابقًا.'))return;await importFiles(f,a.map(x=>({path:x.webkitRelativePath.split('/').slice(1).join('/')||x.name,file:x})),null,0,!f.last_sync_at);await draw();}));}
    button(item,'أرشفة المجلد',()=>work(async()=>{if(!confirm('إيقاف ترشيح محتويات المجلد؟ لا تحذف الملفات أو الشواهد المرتبطة سابقًا.'))return;check(await db.from(FOLDERS).update({archived:true}).eq('school_id',schoolId).eq('id',f.id));continuations.delete(f.id);results.clear();selected.clear();selectedSource.clear();await draw();})).className='secondary';
   }
