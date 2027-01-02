@@ -2,7 +2,7 @@
   "schema_version": 1,
   "artifact_sha256": "4d6f59caab18ab2e13b4d6bb1b7b2c0e3d85bcd87f545827852bffc8c13e2051",
   "environment": "authorized-preview",
-  "operator_review": "pending",
+  "operator_review": "approved",
   "checks": {
     "fresh_login": {
       "status": "passed",
@@ -35,5 +35,5 @@
       "evidence_reference": "Operator supplied official school-documents Cloudflare Deployments view. Current active version db9954e8 is Ready; c23be352, 3a647f3a, 6b575c31 and earlier versions retained and Ready. No traffic change or rollback performed. The same current active version had previously been independently verified as an immutable working baseline; retain it for rollback."
     }
   },
-  "operator_review_reference": "All six real checks recorded. Exact V72.2 production publication requires explicit final operator approval; no deployment or merge performed."
+  "operator_review_reference": "Operator explicitly approved official publication on 2027-01-02 after receiving the 8/8 regression and 6/6 actual verification summary, with preservation of previous work, documentation, and all-criteria availability requested. Published scope is the tested library, external folder/import, existing live reports and read-only program review; no final automatic program linking or unsupported live mapping claimed. Rollback baseline db9954e8 retained."
 }
